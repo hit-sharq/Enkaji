@@ -2,14 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { getCurrentUser } from "@/lib/auth"
 import { handleApiError, AuthenticationError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/db"
-import Stripe from "stripe"
-
-// Lazy Stripe initialization
-function getStripe(): Stripe {
-  return new Stripe(process.env.STRIPE_SECRET_KEY || "", {
-    apiVersion: "2025-12-15.clover" as any,
-  })
-}
+import { pesapalService } from "@/lib/pesapal"
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +11,7 @@ const SUBSCRIPTION_PLANS = {
     name: "Basic Seller",
     price: 0,
     features: ["Up to 20 products", "Basic analytics", "Standard support"],
+    maxProducts: 20,
   },
   PREMIUM: {
     name: "Premium Seller",
@@ -30,6 +24,7 @@ const SUBSCRIPTION_PLANS = {
       "Bulk upload tools",
       "Custom branding",
     ],
+    maxProducts: -1, // Unlimited
   },
   ENTERPRISE: {
     name: "Enterprise Seller",
@@ -41,6 +36,7 @@ const SUBSCRIPTION_PLANS = {
       "Custom integrations",
       "White-label options",
     ],
+    maxProducts: -1, // Unlimited
   },
 }
 
@@ -55,9 +51,15 @@ export async function GET() {
       where: { sellerId: user.id },
     })
 
+    // Get current product count for the seller
+    const productCount = await prisma.product.count({
+      where: { sellerId: user.id }
+    })
+
     return NextResponse.json({
       subscription,
       plans: SUBSCRIPTION_PLANS,
+      productCount,
     })
   } catch (error) {
     const { error: errorMessage, statusCode } = handleApiError(error)
@@ -72,7 +74,11 @@ export async function POST(request: NextRequest) {
       throw new AuthenticationError()
     }
 
-    const { planType, paymentMethod } = await request.json()
+    if (user.role !== "SELLER") {
+      throw new ValidationError("Only sellers can subscribe to plans")
+    }
+
+    const { planType, phoneNumber } = await request.json()
 
     if (!SUBSCRIPTION_PLANS[planType as keyof typeof SUBSCRIPTION_PLANS]) {
       throw new ValidationError("Invalid subscription plan")
@@ -80,13 +86,23 @@ export async function POST(request: NextRequest) {
 
     const plan = SUBSCRIPTION_PLANS[planType as keyof typeof SUBSCRIPTION_PLANS]
 
+    // Check if seller already has an active subscription
+    const existingSubscription = await prisma.sellerSubscription.findUnique({
+      where: { sellerId: user.id }
+    })
+
+    if (existingSubscription?.plan === planType && existingSubscription?.status === "ACTIVE") {
+      throw new ValidationError("You are already subscribed to this plan")
+    }
+
     if (plan.price === 0) {
-      // Free plan
+      // Free plan - activate immediately
       await prisma.sellerSubscription.upsert({
         where: { sellerId: user.id },
         update: {
           plan: planType as any,
           status: "ACTIVE",
+          currentPeriodStart: new Date(),
           currentPeriodEnd: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year
         },
         create: {
@@ -98,29 +114,116 @@ export async function POST(request: NextRequest) {
         },
       })
 
-      return NextResponse.json({ message: "Subscription activated successfully" })
+      return NextResponse.json({ 
+        message: "Subscription activated successfully",
+        subscription: {
+          plan: planType,
+          status: "ACTIVE"
+        }
+      })
     }
 
-    // Paid plan - create payment intent
-    const paymentIntent = await getStripe().paymentIntents.create({
-      amount: plan.price * 100, // Convert to cents
-      currency: "kes",
-      metadata: {
-        userId: user.id,
-        planType,
-        subscriptionType: "monthly",
+    // Paid plan - create Pesapal payment
+    if (!phoneNumber) {
+      throw new ValidationError("Phone number is required for paid plans")
+    }
+
+    // Normalize phone number
+    const normalizedPhone = normalizePhoneNumber(phoneNumber)
+
+    // Create subscription record with PENDING status
+    const subscription = await prisma.sellerSubscription.upsert({
+      where: { sellerId: user.id },
+      update: {
+        plan: planType as any,
+        status: "PENDING",
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
       },
-      automatic_payment_methods: {
-        enabled: true,
+      create: {
+        sellerId: user.id,
+        plan: planType as any,
+        status: "PENDING",
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       },
     })
 
+    // Submit order to Pesapal
+    const orderData = {
+      id: `SUB-${subscription.id}-${Date.now()}`,
+      currency: "KES",
+      amount: plan.price,
+      description: `${plan.name} Subscription - Enkaji Trade Kenya`,
+      callback_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/pesapal/callback`,
+      notification_id: subscription.id,
+      billing_address: {
+        email_address: user.email,
+        phone_number: normalizedPhone,
+        country_code: "KE",
+        first_name: user.firstName || "",
+        last_name: user.lastName || "",
+        line_1: "",
+        city: "Nairobi",
+        state: "Nairobi",
+        postal_code: "",
+        zip_code: ""
+      }
+    }
+
+    const pesapalResponse = await pesapalService.submitOrder(orderData)
+
+    // Create Pesapal payment record
+    await prisma.pesapalPayment.create({
+      data: {
+        orderId: subscription.id, // Use subscription ID as order ID
+        userId: user.id,
+        amount: plan.price,
+        currency: "KES",
+        pesapalTrackingId: pesapalResponse.order_tracking_id,
+        pesapalMerchantRef: pesapalResponse.merchant_reference,
+        paymentMethod: "CARD",
+        status: "PENDING"
+      }
+    })
+
+    // Update subscription with Pesapal tracking ID
+    await prisma.sellerSubscription.update({
+      where: { id: subscription.id },
+      data: {
+        pesapalSubscriptionId: pesapalResponse.order_tracking_id
+      }
+    })
+
     return NextResponse.json({
-      clientSecret: paymentIntent.client_secret,
-      paymentIntentId: paymentIntent.id,
+      message: "Payment initiated. Please complete payment to activate subscription.",
+      subscription: {
+        id: subscription.id,
+        plan: planType,
+        status: "PENDING"
+      },
+      redirectUrl: pesapalResponse.redirect_url || `${process.env.NEXT_PUBLIC_APP_URL}/seller/subscription?payment=pending`,
+      trackingId: pesapalResponse.order_tracking_id
     })
   } catch (error) {
     const { error: errorMessage, statusCode } = handleApiError(error)
     return NextResponse.json({ error: errorMessage }, { status: statusCode })
   }
+}
+
+// Helper function to normalize phone number
+function normalizePhoneNumber(phone: string): string {
+  let cleaned = phone.replace(/[^\d+]/g, '')
+  
+  if (cleaned.startsWith('+254')) {
+    return cleaned
+  } else if (cleaned.startsWith('254')) {
+    return '+' + cleaned
+  } else if (cleaned.startsWith('0')) {
+    return '+254' + cleaned.substring(1)
+  } else if (cleaned.length === 10) {
+    return '+254' + cleaned
+  }
+  
+  return phone.startsWith('+') ? phone : '+' + cleaned
 }
