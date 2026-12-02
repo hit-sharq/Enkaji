@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Menu, Search, ShoppingCart, Heart, User, ArrowLeft, Shield, LogOut, MessageSquare, Settings, ChevronDown, Sun, Moon } from "lucide-react"
+import { Menu, Search, ShoppingCart, Heart, User, ArrowLeft, Shield, LogOut, MessageSquare, Settings, ChevronDown, Sun, Moon, MobilePhone } from "lucide-react"
 import { useCart } from "@/components/providers/cart-provider"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
