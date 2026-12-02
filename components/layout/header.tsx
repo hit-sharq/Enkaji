@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Menu, Search, ShoppingCart, Heart, User, ArrowLeft, Shield, LogOut, MessageSquare, Settings, ChevronDown, Sun, Moon, MobilePhone } from "lucide-react"
+import { Menu, Search, ShoppingCart, Heart, User, ArrowLeft, Shield, LogOut, MessageSquare, Settings, ChevronDown, Sun, Moon, Smartphone } from "lucide-react"
 import { useCart } from "@/components/providers/cart-provider"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
@@ -178,7 +178,7 @@ export function Header() {
 
           <Link href="/download">
             <Button size="sm" className="ml-1 rounded-full bg-enkaji-orange px-4 font-medium text-white hover:bg-enkaji-orange/90">
-              <MobilePhone className="mr-1.5 h-4 w-4" />
+              <Smartphone className="mr-1.5 h-4 w-4" />
               Get App
             </Button>
           </Link>
@@ -371,7 +371,7 @@ export function Header() {
                     className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-enkaji-orange hover:bg-muted/60"
                     onClick={() => setIsOpen(false)}
                   >
-                    <MobilePhone className="h-4 w-4" />
+                    <Smartphone className="h-4 w-4" />
                     Get the App
                   </Link>
                   {isLoaded && user && (
