@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db"
 import { SellerGrid } from "@/components/sellers/seller-grid"
 import { SellerFilters } from "@/components/sellers/seller-filters"
-import { Search, Users, MapPin, TrendingUp } from "lucide-react"
+import { Search, MapPin, TrendingUp, Store, ShieldCheck } from "lucide-react"
 import { Suspense } from "react"
 import type { Prisma } from "@prisma/client"
 
@@ -90,7 +90,7 @@ async function getSellers(searchParams: any) {
         },
       },
       products: {
-where: {},
+        where: { isActive: true },
         select: {
           id: true,
           name: true,
@@ -100,9 +100,7 @@ where: {},
         take: 6,
       },
       _count: {
-        select: {
-          products: true,
-        },
+        select: { products: { where: { isActive: true } } },
       },
     },
     orderBy: [{ sellerProfile: { isVerified: "desc" } }, { createdAt: "desc" }],
@@ -182,78 +180,72 @@ export default async function SellersPage({
 
   return (
     <>
-      {/* Hero Section */}
-      <section className="bg-enkaji-ink text-enkaji-ivory py-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto text-center">
-            <p className="enkaji-eyebrow mb-4">Trusted B2B Network</p>
-            <h1 className="text-4xl md:text-5xl font-display font-semibold mb-6">Discover Trusted Sellers</h1>
-            <p className="text-xl md:text-2xl text-enkaji-ivory/80 mb-8">
-              Connect with verified businesses across Kenya for all your procurement needs
+      <section className="relative overflow-hidden border-b border-border/70 bg-gradient-to-br from-enkaji-cream via-background to-white">
+        <div className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-enkaji-orange/10 blur-3xl" />
+        <div className="container relative mx-auto px-4 py-14 md:py-20">
+          <div className="mx-auto max-w-3xl text-center">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-enkaji-orange/20 bg-card/80 px-4 py-2 text-sm font-medium text-foreground shadow-sm">
+              <ShieldCheck className="h-4 w-4 text-enkaji-orange" />
+              Kenya&apos;s verified business community
+            </div>
+            <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground md:text-6xl">
+              Meet the sellers behind <span className="text-enkaji-orange">the good stuff.</span>
+            </h1>
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
+              Browse independent businesses, explore their products, and connect directly with trusted suppliers across Kenya.
             </p>
-
-            {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-12">
-              <div className="text-center">
-                <div className="flex items-center justify-center mb-2">
-                  <Users className="w-6 h-6 text-enkaji-orange/80 mr-2" />
-                  <span className="text-3xl font-bold">{stats.totalSellers}</span>
-                </div>
-                <p className="text-enkaji-ivory/70 text-sm">Total Sellers</p>
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center mb-2">
-                  <TrendingUp className="w-6 h-6 text-enkaji-orange/80 mr-2" />
-                  <span className="text-3xl font-bold">{stats.verifiedSellers}</span>
-                </div>
-                <p className="text-enkaji-ivory/70 text-sm">Verified</p>
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center mb-2">
-                  <MapPin className="w-6 h-6 text-enkaji-orange/80 mr-2" />
-                  <span className="text-3xl font-bold">{stats.locations}</span>
-                </div>
-                <p className="text-enkaji-ivory/70 text-sm">Locations</p>
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center mb-2">
-                  <Search className="w-6 h-6 text-enkaji-orange/80 mr-2" />
-                  <span className="text-3xl font-bold">{stats.businessTypes}</span>
-                </div>
-                <p className="text-enkaji-ivory/70 text-sm">Categories</p>
-              </div>
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-2">
+                <Store className="h-4 w-4 text-enkaji-orange" />
+                {stats.totalSellers.toLocaleString()} businesses
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-enkaji-orange" />
+                {stats.verifiedSellers.toLocaleString()} verified
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-enkaji-orange" />
+                {stats.locations.toLocaleString()} locations
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <Search className="h-4 w-4 text-enkaji-orange" />
+                {stats.businessTypes.toLocaleString()} business types
+              </span>
             </div>
           </div>
         </div>
       </section>
 
       {/* Main Content */}
-      <section className="py-16">
+      <section className="py-10 md:py-14">
         <div className="container mx-auto px-4">
-          <div className="flex flex-col lg:flex-row gap-8">
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-[280px_minmax(0,1fr)]">
             {/* Filters Sidebar */}
-            <div className="lg:w-1/4">
+            <div>
               <Suspense fallback={<div className="h-96 bg-card rounded-xl animate-pulse" />}>
                 <SellerFilters />
               </Suspense>
             </div>
 
             {/* Sellers Grid */}
-            <div className="lg:w-3/4">
-              <div className="mb-6">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                  <div>
-                    <h2 className="text-2xl font-display font-semibold text-foreground">{sellers.length} Sellers Found</h2>
-                    {searchParams.search && <p className="text-muted-foreground mt-1">Results for "{searchParams.search}"</p>}
-                  </div>
+            <div className="min-w-0">
+              <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="enkaji-eyebrow mb-1">Find your next supplier</p>
+                  <h2 className="font-display text-2xl font-semibold text-foreground md:text-3xl">
+                    {sellers.length} {sellers.length === 1 ? "seller" : "sellers"}
+                  </h2>
                 </div>
+                {typeof searchParams.search === "string" && searchParams.search && (
+                  <p className="text-sm text-muted-foreground">Showing results for “{searchParams.search}”</p>
+                )}
               </div>
 
               <Suspense
                 fallback={
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                     {[...Array(6)].map((_, i) => (
-                      <div key={i} className="bg-card rounded-xl h-96 animate-pulse" />
+                      <div key={i} className="h-[420px] animate-pulse rounded-2xl bg-card" />
                     ))}
                   </div>
                 }

@@ -166,6 +166,7 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
       [key: string]: {
         name: string
         price: number
+        durationDays: number
         features: string[]
       }
     }
@@ -862,7 +863,7 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
                           <div>
                             <p className="font-medium">{plan.name}</p>
                             <p className="text-sm text-muted-foreground">
-                              {plan.price === 0 ? "Free" : `KES ${plan.price.toLocaleString()}/month`}
+                              {plan.price === 0 ? "Free for 1 year" : `KES ${plan.price.toLocaleString()}/30 days`}
                             </p>
                           </div>
                           {subscriptionData.subscription?.plan === planKey && (
@@ -888,8 +889,8 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
                       <Crown className="h-8 w-8 mx-auto mb-2 text-enkaji-orange" />
                       <p className="font-medium">{plan.name}</p>
                       <p className="text-2xl font-bold my-2">
-                        {plan.price === 0 ? "Free" : `KES ${plan.price.toLocaleString()}`}
-                        {plan.price > 0 && <span className="text-sm font-normal">/mo</span>}
+                        {plan.price === 0 ? "Free for 1 year" : `KES ${plan.price.toLocaleString()}`}
+                        {plan.price > 0 && <span className="text-sm font-normal">/30 days</span>}
                       </p>
                       <ul className="text-sm text-muted-foreground space-y-1 mb-4">
                         {plan.features.slice(0, 3).map((feature, index) => (
@@ -963,7 +964,7 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
                       <div>
                         <p className="font-medium">{plan.name}</p>
                         <p className="text-sm text-muted-foreground">
-                          {plan.price === 0 ? "Free forever" : `KES ${plan.price.toLocaleString()}/month`}
+                          {plan.price === 0 ? "Free for 1 year" : `KES ${plan.price.toLocaleString()}/30 days`}
                         </p>
                       </div>
                       {selectedPlan === planKey && (

@@ -17,6 +17,13 @@ import { toast } from "sonner"
 import { csrfFetch } from "@/lib/csrf-client"
 
 interface SellerRegistrationFormProps {
+  plans: Array<{
+    key: string
+    name: string
+    price: number
+    durationDays: number
+    maxProducts: number
+  }>
   user: {
     id: string
     email: string
@@ -25,28 +32,7 @@ interface SellerRegistrationFormProps {
   }
 }
 
-const planOptions = [
-  {
-    value: "BASIC",
-    name: "Basic",
-    price: "Free",
-    description: "Up to 10 products, 5% commission",
-  },
-  {
-    value: "PREMIUM",
-    name: "Premium", 
-    price: "KES 1,500/month",
-    description: "Unlimited products, 3% commission",
-  },
-  {
-    value: "ENTERPRISE",
-    name: "Enterprise",
-    price: "KES 5,000/month",
-    description: "Everything + API access, 2% commission",
-  },
-]
-
-export function SellerRegistrationForm({ user }: SellerRegistrationFormProps) {
+export function SellerRegistrationForm({ user, plans }: SellerRegistrationFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [formData, setFormData] = useState({
@@ -307,24 +293,29 @@ if (!response.ok) {
               onValueChange={handlePlanChange}
               className="grid grid-cols-1 md:grid-cols-3 gap-4"
             >
-              {planOptions.map((plan) => (
+              {plans.map((plan) => (
                 <Label
-                  key={plan.value}
+                  key={plan.key}
                   className={`flex flex-col p-4 border-2 rounded-lg cursor-pointer transition-all hover:border-enkaji-orange/50 ${
-                    formData.plan === plan.value 
+                    formData.plan === plan.key
                       ? "border-enkaji-orange bg-accent" 
                       : "border-border"
                   }`}
                 >
-                  <RadioGroupItem value={plan.value} className="sr-only" />
+                  <RadioGroupItem value={plan.key} className="sr-only" />
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-medium text-foreground">{plan.name}</span>
-                    {formData.plan === plan.value && (
+                    <span className="font-medium text-foreground">{plan.name.replace(" Seller", "")}</span>
+                    {formData.plan === plan.key && (
                       <Check className="w-5 h-5 text-enkaji-orange" />
                     )}
                   </div>
-                  <div className="text-lg font-semibold text-enkaji-orange">{plan.price}</div>
-                  <div className="text-sm text-muted-foreground mt-1">{plan.description}</div>
+                  <div className="text-lg font-semibold text-enkaji-orange">
+                    {plan.price === 0 ? "Free" : `KES ${plan.price.toLocaleString()}/30 days`}
+                  </div>
+                  <div className="text-sm text-muted-foreground mt-1">
+                    {plan.maxProducts === -1 ? "Unlimited products" : `Up to ${plan.maxProducts} products`}
+                    {plan.durationDays === 365 ? " · 1 year" : ""}
+                  </div>
                 </Label>
               ))}
             </RadioGroup>

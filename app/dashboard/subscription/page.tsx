@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/use-toast"
 interface SubscriptionPlan {
   name: string
   price: number
+  durationDays: number
   features: string[]
   maxProducts: number
 }
@@ -195,13 +196,13 @@ const handlePayment = async () => {
                 </p>
                 {subscription.currentPeriodEnd && (
                   <p className="text-sm text-muted-foreground">
-                    Renews: {new Date(subscription.currentPeriodEnd).toLocaleDateString()}
+                    Valid until: {new Date(subscription.currentPeriodEnd).toLocaleDateString()}
                   </p>
                 )}
               </div>
               <div className="text-right">
                 <p className="text-2xl font-bold">
-                  {plans[currentPlan]?.price === 0 ? "Free" : `KSh ${plans[currentPlan]?.price}/mo`}
+                  {plans[currentPlan]?.price === 0 ? "Free" : `KSh ${plans[currentPlan]?.price}/30 days`}
                 </p>
                 <div className="flex items-center gap-2 mt-2">
                   <Package className="h-4 w-4" />
@@ -261,7 +262,8 @@ const handlePayment = async () => {
                   <span className="text-3xl font-bold">
                     {plan.price === 0 ? "Free" : `KSh ${plan.price}`}
                   </span>
-                  {plan.price > 0 && <span className="text-muted-foreground text-sm">/month</span>}
+                  {plan.price > 0 && <span className="text-muted-foreground text-sm">/30 days</span>}
+                  {plan.durationDays === 365 && <span className="text-muted-foreground text-sm"> · 1 year</span>}
                 </CardDescription>
               </CardHeader>
               <CardContent>

@@ -27,6 +27,7 @@ export function HotClearanceDeals() {
     const fetchDeals = async () => {
       try {
         const response = await fetch("/api/products?clearance=true&limit=8")
+        if (!response.ok) throw new Error(`Clearance listings request failed (${response.status})`)
         const data = await response.json()
         setProducts(data.products || [])
       } catch (error) {
@@ -39,17 +40,21 @@ export function HotClearanceDeals() {
     fetchDeals()
   }, [])
 
+  if (!loading && products.length === 0) {
+    return null
+  }
+
   return (
     <section className="bg-enkaji-cream/50 py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="enkaji-eyebrow mb-3">Hot Clearance Deals</p>
+            <p className="enkaji-eyebrow mb-3">Seller clearance listings</p>
             <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Top discounted inventory moving fast
+              Discounted goods available now
             </h2>
             <p className="mt-3 max-w-2xl text-sm text-muted-foreground md:text-base">
-              Discover premium clearance stock across categories with heavy markdowns and fast delivery ready for business buyers.
+              Browse reduced-price products listed by sellers. Check each listing for current pricing and availability.
             </p>
           </div>
           <div className="flex items-center gap-3">
