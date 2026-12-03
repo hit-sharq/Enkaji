@@ -7,30 +7,20 @@ async function main() {
   await prisma.$connect();
   console.log('✅ Database connected');
 
-  const cascadingModels = [
-    { name: 'CartItem', model: prisma.cartItem },
-    { name: 'Favorite', model: prisma.favorite },
-    { name: 'Review', model: prisma.review },
-    { name: 'ProductVariant', model: prisma.productVariant },
-    { name: 'InventoryEntry', model: prisma.inventoryEntry },
-    { name: 'StockMovement', model: prisma.stockMovement },
-    { name: 'Barcode', model: prisma.barcode },
-  ];
-
   const blockingModels = [
-    { name: 'OrderItem', model: prisma.orderItem },
-    { name: 'BulkOrderItem', model: prisma.bulkOrderItem },
-    { name: 'PurchaseOrderItem', model: prisma.purchaseOrderItem },
-    { name: 'StockTransferItem', model: prisma.stockTransferItem },
-    { name: 'StockAdjustmentItem', model: prisma.stockAdjustmentItem },
+    { name: 'OrderItem', count: () => prisma.orderItem.count(), deleteMany: () => prisma.orderItem.deleteMany({}) },
+    { name: 'BulkOrderItem', count: () => prisma.bulkOrderItem.count(), deleteMany: () => prisma.bulkOrderItem.deleteMany({}) },
+    { name: 'PurchaseOrderItem', count: () => prisma.purchaseOrderItem.count(), deleteMany: () => prisma.purchaseOrderItem.deleteMany({}) },
+    { name: 'StockTransferItem', count: () => prisma.stockTransferItem.count(), deleteMany: () => prisma.stockTransferItem.deleteMany({}) },
+    { name: 'StockAdjustmentItem', count: () => prisma.stockAdjustmentItem.count(), deleteMany: () => prisma.stockAdjustmentItem.deleteMany({}) },
   ];
 
   console.log('🔄 Deleting dependent records without onDelete cascades...');
   for (const m of blockingModels) {
-    const count = await m.model.count();
+    const count = await m.count();
     if (count > 0) {
       console.log(`  Deleting ${count} ${m.name}(s)...`);
-      await m.model.deleteMany({});
+      await m.deleteMany();
     }
   }
 

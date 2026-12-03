@@ -75,8 +75,7 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("Error checking Pesapal order status:", error)
     return NextResponse.json({
-      error: "Failed to check order status",
-      details: error instanceof Error ? error.message : "Unknown error"
+      error: "We couldn't check the payment status. Please try again.",
     }, { status: 500 })
   }
 }

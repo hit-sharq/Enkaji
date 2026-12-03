@@ -139,6 +139,6 @@ export async function POST(request: NextRequest) {
     })
   } catch (error: any) {
     console.error("Error updating working hours:", error)
-    return NextResponse.json({ error: error.message || "Failed to update working hours" }, { status: 500 })
+    return NextResponse.json({ error: "We couldn't update your working hours. Please try again." }, { status: 500 })
   }
 }

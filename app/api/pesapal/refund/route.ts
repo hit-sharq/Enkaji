@@ -158,8 +158,7 @@ export async function POST(request: NextRequest) {
     console.error("[Refund] Error processing refund:", error)
     
     return NextResponse.json({
-      error: "Failed to process refund",
-      details: error instanceof Error ? error.message : "Unknown error"
+      error: "We couldn't process the refund. Please try again.",
     }, { status: 500 })
   }
 }

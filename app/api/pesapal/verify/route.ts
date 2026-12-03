@@ -165,8 +165,7 @@ export async function GET(request: NextRequest) {
     
     return NextResponse.json({
       success: false,
-      error: "Failed to verify payment",
-      details: error instanceof Error ? error.message : "Unknown error"
+      error: "We couldn't verify the payment. Please try again.",
     }, { status: 500 })
   }
 }

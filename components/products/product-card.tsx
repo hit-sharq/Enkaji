@@ -91,14 +91,6 @@ export function ProductCard({ product, viewMode = "grid" }: ProductCardProps) {
         toast({ 
           title: "Added to order", 
           description: `${qty} × ${product.name} added.`,
-          action: (
-            <button
-              onClick={() => (window.location.href = "/cart")}
-              className="text-sm font-semibold text-enkaji-orange underline"
-            >
-              View Cart
-            </button>
-          ),
         })
       } else {
         const error = await response.json()
