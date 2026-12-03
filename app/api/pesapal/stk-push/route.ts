@@ -141,8 +141,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("[STK Push] Error:", error)
     return NextResponse.json({
-      error: "Failed to initiate M-Pesa payment",
-      details: error instanceof Error ? error.message : "Unknown error"
+      error: "We couldn't start your payment. Please try again.",
     }, { status: 500 })
   }
 }

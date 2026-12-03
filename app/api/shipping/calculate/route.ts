@@ -115,10 +115,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Shipping calculation error:", error)
     return NextResponse.json(
-      { 
-        error: "Failed to calculate shipping",
-        message: error instanceof Error ? error.message : "Unknown error",
-      },
+      { error: "We couldn't calculate shipping. Please try again." },
       { status: 500 }
     )
   }

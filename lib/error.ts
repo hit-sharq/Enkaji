@@ -44,22 +44,15 @@ export class ConflictError extends AppError {
 export function handleApiError(error: unknown) {
   console.error("API Error:", error)
 
-  if (error instanceof AppError) {
+  if (error instanceof AppError && error.isOperational && error.statusCode < 500) {
     return {
       error: error.message,
       statusCode: error.statusCode,
     }
   }
 
-  if (error instanceof Error) {
-    return {
-      error: error.message,
-      statusCode: 500,
-    }
-  }
-
   return {
-    error: "Internal server error",
+    error: "We couldn't complete your request. Please try again.",
     statusCode: 500,
   }
 }

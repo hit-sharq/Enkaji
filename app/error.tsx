@@ -6,7 +6,6 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Home, RefreshCw, AlertTriangle, Frown, Search, ArrowLeft, Phone, Mail, MessageCircle } from "lucide-react"
 
 interface ErrorPageProps {
-  error?: Error & { digest?: string }
   reset?: () => void
   errorCode?: string | number
   errorMessage?: string
@@ -58,7 +57,7 @@ const ERROR_CONFIGS: Record<string, { icon: React.ReactNode; title: string; mess
   "500": {
     icon: <AlertTriangle className="w-24 h-24 text-enkaji-red animate-pulse-glow" />,
     title: "Server Error",
-    message: "Something went wrong on our end. Our team has been notified and is working to fix it.",
+    message: "We couldn't load this page. Please try again or return to the homepage.",
     suggestions: [
       "Try refreshing the page in a few moments",
       "Clear your browser cache and try again",
@@ -68,7 +67,7 @@ const ERROR_CONFIGS: Record<string, { icon: React.ReactNode; title: string; mess
   "503": {
     icon: <AlertTriangle className="w-24 h-24 text-enkaji-orange animate-pulse-glow" />,
     title: "Service Temporarily Unavailable",
-    message: "We're performing scheduled maintenance. Please check back soon!",
+    message: "This service is temporarily unavailable. Please try again shortly.",
     suggestions: [
       "We apologize for the inconvenience",
       "Follow us on social media for updates",
@@ -77,7 +76,7 @@ const ERROR_CONFIGS: Record<string, { icon: React.ReactNode; title: string; mess
   },
 }
 
-function ErrorPageContent({ error, reset, errorCode = "500", errorMessage, errorTitle }: ErrorPageProps) {
+function ErrorPageContent({ reset, errorCode = "500", errorMessage, errorTitle }: ErrorPageProps) {
   const [isVisible, setIsVisible] = useState(false)
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 })
   const [currentTime, setCurrentTime] = useState<string>("")
@@ -170,28 +169,6 @@ function ErrorPageContent({ error, reset, errorCode = "500", errorMessage, error
               {displayMessage}
             </p>
           </div>
-
-          {/* Error Details (Development Mode) */}
-          {process.env.NODE_ENV === "development" && error && (
-            <div className="w-full p-4 bg-enkaji-red dark:bg-enkaji-red/30 rounded-lg border border-enkaji-red dark:border-enkaji-red/50 text-left">
-              <p className="text-sm font-medium text-enkaji-red dark:text-enkaji-red mb-2">
-                Error Details (Development Only):
-              </p>
-              <p className="text-xs text-enkaji-red dark:text-enkaji-red font-mono break-all">
-                {error.message}
-              </p>
-              {error.stack && (
-                <pre className="text-xs text-enkaji-red dark:text-enkaji-red mt-2 overflow-x-auto">
-                  {error.stack.split("\n").slice(0, 5).join("\n")}
-                </pre>
-              )}
-              {error.digest && (
-                <p className="text-xs text-enkaji-red mt-2">
-                  Error Digest: {error.digest}
-                </p>
-              )}
-            </div>
-          )}
 
           {/* Suggestions Section */}
           <div className="w-full space-y-4">
@@ -307,8 +284,8 @@ function ErrorPageContent({ error, reset, errorCode = "500", errorMessage, error
   )
 }
 
-export default function Error({ error, reset }: { error?: Error & { digest?: string }; reset?: () => void }) {
-  return <ErrorPageContent error={error} reset={reset} />
+export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  return <ErrorPageContent reset={reset} />
 }
 
 export { ErrorPageContent }

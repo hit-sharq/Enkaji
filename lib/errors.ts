@@ -34,25 +34,21 @@ export class NotFoundError extends AppError {
 }
 
 export function handleApiError(error: unknown): never {
-  if (error instanceof AppError) {
+  console.error("API Error:", error)
+
+  if (error instanceof AppError && error.statusCode < 500) {
     throw error
   }
-  
-  if (error instanceof Error) {
-    throw new AppError(error.message)
-  }
-  
-  throw new AppError('An unexpected error occurred')
+
+  throw new AppError("We couldn't complete your request. Please try again.")
 }
 
 export function handleApiErrorWithResponse(error: unknown): { error: string; status: number } {
   if (error instanceof AppError) {
-    return { error: error.message, status: error.statusCode }
+    if (error.statusCode < 500) {
+      return { error: error.message, status: error.statusCode }
+    }
   }
-  
-  if (error instanceof Error) {
-    return { error: error.message, status: 500 }
-  }
-  
-  return { error: 'An unexpected error occurred', status: 500 }
+
+  return { error: "We couldn't complete your request. Please try again.", status: 500 }
 }

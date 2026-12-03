@@ -87,8 +87,7 @@ export async function POST(request: NextRequest) {
   }
   catch (error: any) {
     console.error('[Pesapal API] Error submitting Pesapal order:', error)
-    const errorMessage = error.message || 'Failed to submit order'
     console.error('[Pesapal API] Full error:', error)
-    return NextResponse.json({ error: errorMessage }, { status: 500 })
+    return NextResponse.json({ error: "We couldn't start your payment. Please try again." }, { status: 500 })
   }
 }

@@ -47,8 +47,8 @@ function NotFoundContent() {
   const popularCategories = [
     { name: "Electronics", icon: "📱", href: "/categories/electronics" },
     { name: "Fashion", icon: "👗", href: "/categories/fashion-apparel" },
-    { name: "Home & Garden", icon: "🏠", href: "/categories/home-garden" },
-    { name: "Automotive", icon: "🚗", href: "/categories/automotive" },
+    { name: "Home Appliances", icon: "🏠", href: "/categories/home-appliances" },
+    { name: "Automotive Parts", icon: "🚗", href: "/categories/automotive-parts" },
   ]
 
   const quickLinks = [

@@ -129,9 +129,8 @@ export async function POST(request: Request) {
       cause: error instanceof Error ? (error as any).cause : 'No cause'
     });
     
-    const errorMessage = error instanceof Error ? error.message : 'Internal server error'
     return NextResponse.json({ 
-      error: "Failed to create order: " + errorMessage,
+      error: "We couldn't create your order. Please try again.",
     }, { status: 500 });
   }
 }
