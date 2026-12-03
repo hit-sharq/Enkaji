@@ -4,7 +4,7 @@ import { handleApiError, AuthenticationError, ValidationError } from "@/lib/erro
 import { prisma } from "@/lib/db"
 import { pesapalService } from "@/lib/pesapal"
 import { appConfig } from "@/lib/app-config"
-import { SUBSCRIPTION_PLANS } from "@/lib/subscription"
+import { SUBSCRIPTION_PLANS, getSubscriptionPeriodEnd, type SubscriptionPlanType } from "@/lib/subscription-plans"
 import { checkSubscriptionNotifications } from "@/lib/subscription-notifications"
 
 export const dynamic = 'force-dynamic'
@@ -57,7 +57,10 @@ export async function POST(request: NextRequest) {
       throw new ValidationError("Invalid subscription plan")
     }
 
-    const plan = SUBSCRIPTION_PLANS[planType as keyof typeof SUBSCRIPTION_PLANS]
+    const selectedPlanType = planType as SubscriptionPlanType
+    const plan = SUBSCRIPTION_PLANS[selectedPlanType]
+    const periodStart = new Date()
+    const periodEnd = getSubscriptionPeriodEnd(selectedPlanType, periodStart)
 
     // Check if seller already has an active subscription
     const existingSubscription = await prisma.sellerSubscription.findUnique({
@@ -73,17 +76,17 @@ export async function POST(request: NextRequest) {
       await prisma.sellerSubscription.upsert({
         where: { sellerId: user.id },
         update: {
-          plan: planType as any,
+          plan: selectedPlanType,
           status: "ACTIVE",
-          currentPeriodStart: new Date(),
-          currentPeriodEnd: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year
+          currentPeriodStart: periodStart,
+          currentPeriodEnd: periodEnd,
         },
         create: {
           sellerId: user.id,
-          plan: planType as any,
+          plan: selectedPlanType,
           status: "ACTIVE",
-          currentPeriodStart: new Date(),
-          currentPeriodEnd: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+          currentPeriodStart: periodStart,
+          currentPeriodEnd: periodEnd,
         },
       })
 
@@ -108,17 +111,17 @@ export async function POST(request: NextRequest) {
     const subscription = await prisma.sellerSubscription.upsert({
       where: { sellerId: user.id },
       update: {
-        plan: planType as any,
+        plan: selectedPlanType,
         status: "UNPAID",
-        currentPeriodStart: new Date(),
-        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
+        currentPeriodStart: periodStart,
+        currentPeriodEnd: periodEnd,
       },
       create: {
         sellerId: user.id,
-        plan: planType as any,
+        plan: selectedPlanType,
         status: "UNPAID",
-        currentPeriodStart: new Date(),
-        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        currentPeriodStart: periodStart,
+        currentPeriodEnd: periodEnd,
       },
     })
 
@@ -129,7 +132,6 @@ export async function POST(request: NextRequest) {
       amount: plan.price,
       description: `${plan.name} Subscription — ${appConfig.APP_FULL_NAME}`,
       callback_url: `${appConfig.APP_URL}/api/pesapal/callback`,
-      notification_id: subscription.id,
       billing_address: {
         email_address: user.email,
         phone_number: normalizedPhone,
@@ -149,7 +151,7 @@ export async function POST(request: NextRequest) {
     // Create Pesapal payment record
     await prisma.pesapalPayment.create({
       data: {
-        orderId: subscription.id, // Use subscription ID as order ID
+        orderId: pesapalResponse.merchant_reference,
         userId: user.id,
         amount: plan.price,
         currency: "KES",

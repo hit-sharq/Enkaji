@@ -17,6 +17,7 @@ import api from '@/lib/api'
 interface SubscriptionPlan {
   name: string
   price: number
+  durationDays: number
   features: string[]
   maxProducts: number
 }
@@ -55,9 +56,9 @@ export default function SubscriptionScreen() {
       console.error('Error loading subscription:', error)
       // Use default plans if API fails
       setPlans({
-        BASIC: { name: 'Basic Seller', price: 0, features: ['Up to 20 products', 'Basic analytics', 'Standard support'], maxProducts: 20 },
-        PREMIUM: { name: 'Premium Seller', price: 1500, features: ['Unlimited products', 'Featured listings', 'Priority support', 'Bulk upload'], maxProducts: -1 },
-        ENTERPRISE: { name: 'Enterprise Seller', price: 5000, features: ['Everything in Premium', 'Dedicated manager', 'API access', 'Custom integrations'], maxProducts: -1 },
+        BASIC: { name: 'Basic Seller', price: 0, durationDays: 365, features: ['Up to 20 products', 'Basic analytics', 'Standard support'], maxProducts: 20 },
+        PREMIUM: { name: 'Premium Seller', price: 1500, durationDays: 30, features: ['Unlimited products', 'Featured listings', 'Advanced analytics', 'Priority support', 'Bulk upload tools', 'Custom branding'], maxProducts: -1 },
+        ENTERPRISE: { name: 'Enterprise Seller', price: 5000, durationDays: 30, features: ['Everything in Premium', 'Dedicated account manager', 'API access', 'Custom integrations', 'White-label options'], maxProducts: -1 },
       })
     } finally {
       setLoading(false)
@@ -148,7 +149,7 @@ export default function SubscriptionScreen() {
                 </Text>
                 {subscription.currentPeriodEnd && (
                   <Text style={styles.renewalText}>
-                    Renews: {new Date(subscription.currentPeriodEnd).toLocaleDateString()}
+                    Valid until: {new Date(subscription.currentPeriodEnd).toLocaleDateString()}
                   </Text>
                 )}
               </View>
@@ -156,7 +157,7 @@ export default function SubscriptionScreen() {
                 <Text style={styles.priceText}>
                   {plans[currentPlan]?.price === 0 ? 'Free' : `KES ${plans[currentPlan]?.price}`}
                 </Text>
-                {plans[currentPlan]?.price > 0 && <Text style={styles.periodText}>/mo</Text>}
+                {plans[currentPlan]?.price > 0 && <Text style={styles.periodText}>/30 days</Text>}
               </View>
             </View>
             <View style={styles.productCountRow}>
@@ -188,7 +189,8 @@ export default function SubscriptionScreen() {
                     <Text style={styles.planPrice}>
                       {plan.price === 0 ? 'Free' : `KES ${plan.price}`}
                     </Text>
-                    {plan.price > 0 && <Text style={styles.planPeriod}>/month</Text>}
+                    {plan.price > 0 && <Text style={styles.planPeriod}>/30 days</Text>}
+                    {plan.durationDays === 365 && <Text style={styles.planPeriod}> · 1 year</Text>}
                   </View>
                 </View>
                 {isCurrent && (

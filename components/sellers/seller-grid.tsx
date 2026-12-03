@@ -2,10 +2,10 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MapPin, Package, ExternalLink, Shield, Building, Globe } from "lucide-react"
+import { MapPin, Package, ArrowUpRight, ShieldCheck, Building2, Store } from "lucide-react"
 
 interface Seller {
   id: string
@@ -39,146 +39,143 @@ interface SellerGridProps {
 export function SellerGrid({ sellers }: SellerGridProps) {
   if (sellers.length === 0) {
     return (
-      <div className="text-center py-12">
-        <div className="max-w-md mx-auto">
-          <Package className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-xl font-medium text-foreground mb-2">No sellers found</h3>
-          <p className="text-muted-foreground mb-6">Try adjusting your filters or search terms to find more sellers.</p>
-          <Button variant="outline" onClick={() => window.location.reload()} className="border-enkaji-orange/50 text-enkaji-orange hover:bg-enkaji-orange/10">
-            Reset Filters
-          </Button>
+      <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-enkaji-orange/10">
+          <Package className="h-7 w-7 text-enkaji-orange" />
         </div>
+        <h3 className="font-display text-xl font-semibold text-foreground">No sellers found</h3>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
+          Try a different search or remove a filter to discover more businesses.
+        </p>
+        <Button
+          variant="outline"
+          onClick={() => window.location.assign("/sellers")}
+          className="mt-5"
+        >
+          Clear filters
+        </Button>
       </div>
     )
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
       {sellers.map((seller) => {
         const displayName =
           seller.sellerProfile?.businessName ||
           `${seller.firstName || ""} ${seller.lastName || ""}`.trim() ||
           "Unnamed Seller"
-
-        const featuredProducts = seller.products.slice(0, 3)
+        const storeHref = `/sellers/${seller.sellerProfile?.slug ?? seller.id}`
 
         return (
-          <Card key={seller.id} className="border border-enkaji-orange/20 bg-card rounded-2xl shadow-card hover:shadow-card-hover transition-all duration-300 hover:-translate-y-1">
-            <CardHeader className="pb-4">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center space-x-3">
-                  <div className="relative">
+          <Card
+            key={seller.id}
+            className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-enkaji-orange/30 hover:shadow-lg"
+          >
+            <CardContent className="flex flex-1 flex-col p-0">
+              <div className="flex flex-1 flex-col p-5 sm:p-6">
+                <div className="flex min-h-[68px] items-start gap-4">
+                  <Link href={storeHref} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-muted ring-1 ring-border/70">
                     <Image
-                      src={seller.imageUrl || "/placeholder.svg?height=48&width=48&query=business"}
+                      src={seller.imageUrl || "/placeholder-user.jpg"}
                       alt={displayName}
-                      width={48}
-                      height={48}
-                      className="rounded-full object-cover"
+                      fill
+                      sizes="64px"
+                      className="object-cover"
                     />
-                    {seller.sellerProfile?.isVerified && (
-                      <div className="absolute -bottom-1 -right-1 bg-enkaji-orange rounded-full p-1">
-                        <Shield className="w-3 h-3 text-enkaji-ink" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-medium text-lg text-foreground truncate">{displayName}</h3>
-                    <div className="flex items-center gap-2 mt-1">
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <Link href={storeHref} className="min-w-0">
+                        <h3 className="truncate font-display text-lg font-semibold text-foreground transition-colors group-hover:text-enkaji-orange">
+                          {displayName}
+                        </h3>
+                      </Link>
                       {seller.sellerProfile?.isVerified && (
-                        <Badge variant="secondary" className="text-xs bg-enkaji-orange/10 text-enkaji-orange border border-enkaji-orange/20">
-                          <Shield className="w-3 h-3 mr-1" />
+                        <Badge className="gap-1 rounded-full border border-enkaji-orange/20 bg-enkaji-orange/10 px-2 py-0.5 text-[11px] font-medium text-enkaji-orange hover:bg-enkaji-orange/10">
+                          <ShieldCheck className="h-3 w-3" />
                           Verified
                         </Badge>
                       )}
+                    </div>
+                    <div className="mt-1.5 flex min-h-4 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       {seller.sellerProfile?.businessType && (
-                        <Badge variant="outline" className="text-xs border-enkaji-orange/20">
-                          <Building className="w-3 h-3 mr-1" />
-                          {seller.sellerProfile.businessType}
-                        </Badge>
+                        <span className="inline-flex items-center gap-1">
+                          <Building2 className="h-3.5 w-3.5" />
+                          <span className="max-w-28 truncate">{seller.sellerProfile.businessType}</span>
+                        </span>
                       )}
+                      {seller.sellerProfile?.location && (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5" />
+                          <span className="max-w-32 truncate">{seller.sellerProfile.location}</span>
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1">
+                        <Package className="h-3.5 w-3.5" />
+                        {seller._count.products} products
+                      </span>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Location */}
-              {seller.sellerProfile?.location && (
-                <div className="flex items-center text-sm text-muted-foreground mt-2">
-                  <MapPin className="w-4 h-4 mr-1" />
-                  {seller.sellerProfile.location}
-                </div>
-              )}
+                <p className="mt-4 line-clamp-2 min-h-12 text-sm leading-6 text-muted-foreground">
+                  {seller.sellerProfile?.description || "Explore this verified seller’s storefront and available products."}
+                </p>
 
-              {/* Description */}
-              {seller.sellerProfile?.description && (
-                <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{seller.sellerProfile.description}</p>
-              )}
-            </CardHeader>
-
-            <CardContent className="space-y-4">
-              {/* Products Count */}
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center text-muted-foreground">
-                  <Package className="w-4 h-4 mr-1" />
-                  {seller._count.products} Products
-                </span>
-                {seller.sellerProfile?.website ? (
-                  <a
-                    href={seller.sellerProfile.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center text-enkaji-orange hover:text-enkaji-orange/80"
-                  >
-                    <Globe className="w-4 h-4 mr-1" />
-                    Website
-                    <ExternalLink className="w-3 h-3 ml-1" />
-                  </a>
-                ) : (
-                  <Link
-                    href={`/sellers/${(seller.sellerProfile?.slug ?? seller.id)}`}
-                    className="flex items-center text-enkaji-orange hover:text-enkaji-orange/80"
-                  >
-                    <Globe className="w-4 h-4 mr-1" />
-                    View Profile
-                  </Link>
-                )}
-              </div>
-
-              {/* Featured Products */}
-              {featuredProducts.length > 0 && (
-                <div>
-                  <h4 className="text-sm font-medium text-foreground mb-2">Featured Products</h4>
-                  <div className="grid grid-cols-3 gap-2">
-                    {featuredProducts.map((product) => (
-                      <div key={product.id} className="group/product">
-                        <div className="aspect-square relative rounded-lg overflow-hidden bg-muted">
-                          <Image
-                            src={product.images[0] || "/placeholder.svg?height=80&width=80&query=product"}
-                            alt={product.name}
-                            fill
-                            className="object-cover group-hover/product:scale-105 transition-transform duration-200"
-                          />
+                <div className="mt-4 grid h-36 grid-cols-3 gap-2.5">
+                  {seller.products.slice(0, 3).map((product) => (
+                    <Link
+                      key={product.id}
+                      href={`/products/${product.id}`}
+                      className="group/product flex min-w-0 flex-col"
+                      title={product.name}
+                    >
+                      <div className="relative aspect-[4/3] shrink-0 overflow-hidden rounded-xl bg-muted">
+                        <Image
+                          src={product.images.find((image) => image && !image.includes("placeholder.png")) || "/placeholder.svg"}
+                          alt={product.name}
+                          fill
+                          sizes="(max-width: 640px) 30vw, 180px"
+                          className="object-cover transition-transform duration-300 group-hover/product:scale-105"
+                        />
+                      </div>
+                      <p className="mt-2 truncate text-xs font-medium text-foreground">{product.name}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">KSh {product.price.toLocaleString()}</p>
+                    </Link>
+                  ))}
+                  {seller.products.length === 0 && (
+                    <div className="col-span-3 flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 text-center">
+                      <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-card text-muted-foreground shadow-sm">
+                        <Store className="h-4 w-4" />
+                      </div>
+                      <p className="text-xs font-medium text-foreground">Catalogue coming soon</p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">Visit the storefront for updates</p>
+                    </div>
+                  )}
+                  {seller.products.length > 0 && seller.products.length < 3 &&
+                    Array.from({ length: 3 - seller.products.length }).map((_, index) => (
+                      <div key={`empty-${index}`} className="flex min-w-0 flex-col">
+                        <div className="relative flex aspect-[4/3] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-border/80 bg-muted/30">
+                          <Package className="h-5 w-5 text-muted-foreground/50" />
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1 truncate" title={product.name}>
-                          {product.name}
-                        </p>
-                        <p className="text-xs font-medium text-foreground">KSh {product.price.toLocaleString()}</p>
+                        <p className="mt-2 truncate text-xs font-medium text-muted-foreground">More products</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground/80">From this seller</p>
                       </div>
                     ))}
-                  </div>
                 </div>
-              )}
 
-              {/* Actions */}
-              <div className="flex gap-2 pt-2">
-                <Button asChild className="flex-1 bg-enkaji-orange hover:bg-enkaji-orange/90 text-enkaji-ink font-semibold">
-                  <Link href={`/sellers/${(seller.sellerProfile?.slug ?? seller.id)}`}>View Profile</Link>
-                </Button>
-                <Button variant="outline" asChild className="border-enkaji-orange/50 text-enkaji-orange hover:bg-enkaji-orange/10">
-                  <Link href={`/sellers/${(seller.sellerProfile?.slug ?? seller.id)}#products`}>
-                    <Package className="w-4 h-4" />
-                  </Link>
-                </Button>
+                <div className="mt-auto border-t border-border/70 pt-4">
+                  <Button
+                    asChild
+                    className="w-full justify-between bg-enkaji-ink text-enkaji-ivory hover:bg-enkaji-ink/90"
+                  >
+                    <Link href={storeHref}>
+                      Visit storefront
+                      <ArrowUpRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>

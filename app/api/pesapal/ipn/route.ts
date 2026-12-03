@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { pesapalService } from "@/lib/pesapal"
 import { sendEmail, paymentCallbackEmail } from "@/lib/email"
+import { getSubscriptionPeriodEnd } from "@/lib/subscription-plans"
 
 // ============================================================================
 // Pesapal IPN (Instant Payment Notification) Handler
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (isSubscriptionPayment) {
-      return await handleSubscriptionPayment(merchantRef, statusCode, statusDescription, transactionId, paymentMethod, amount, currency, body)
+      return await handleSubscriptionPayment(merchantRef, statusCode, statusDescription, transactionId)
     }
 
     let order = null
@@ -318,11 +319,7 @@ async function handleSubscriptionPayment(
   orderId: string,
   statusCode: number | string,
   statusDescription: string | undefined,
-  transactionId: string | undefined,
-  paymentMethod: string | undefined,
-  amount: string | undefined,
-  currency: string | undefined,
-  rawData: any
+  transactionId: string | undefined
 ): Promise<NextResponse> {
   try {
     const code = typeof statusCode === "string" ? parseInt(statusCode) : statusCode
@@ -343,28 +340,39 @@ async function handleSubscriptionPayment(
       return NextResponse.json({ success: true, warning: "Subscription not found" })
     }
 
-    await prisma.pesapalIPN.create({
-      data: {
-        pesapalTransactionId: transactionId || orderId,
-        pesapalTrackingId: orderId,
-        pesapalMerchantRef: orderId,
-        paymentMethod: mapPaymentMethod(paymentMethod || "CARD"),
-        amount: parseFloat(amount || "0") || 0,
-        currency: currency || "KES",
-        status: mapPesapalStatus(statusCode),
-        statusDescription: statusDescription,
-        rawData: rawData,
-        processedAt: new Date()
-      }
+    const existingPayment = await prisma.pesapalPayment.findFirst({
+      where: {
+        OR: [
+          { orderId },
+          { pesapalMerchantRef: orderId },
+        ],
+      },
+      orderBy: { createdAt: "desc" },
     })
 
+    if (existingPayment?.status === "COMPLETED") {
+      return NextResponse.json({ success: true, subscriptionId, status: subscription.status })
+    }
+
+    if (existingPayment) {
+      await prisma.pesapalPayment.update({
+        where: { id: existingPayment.id },
+        data: {
+          status: mapPesapalStatus(statusCode),
+          pesapalTransactionId: transactionId,
+          paymentStatusDescription: statusDescription,
+        },
+      })
+    }
+
     if (code === 1) {
+      const activatedAt = new Date()
       await prisma.sellerSubscription.update({
         where: { id: subscriptionId },
         data: {
           status: "ACTIVE",
-          currentPeriodStart: new Date(),
-          currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+          currentPeriodStart: activatedAt,
+          currentPeriodEnd: getSubscriptionPeriodEnd(subscription.plan, activatedAt)
         }
       })
 

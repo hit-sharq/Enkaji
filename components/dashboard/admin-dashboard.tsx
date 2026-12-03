@@ -42,6 +42,7 @@ import {
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { ReviewsManagement } from "@/components/admin/reviews-management"
+import { SUBSCRIPTION_PLANS } from "@/lib/subscription-plans"
 import {
   AreaChart,
   Area,
@@ -1359,7 +1360,9 @@ const fetchDashboardData = async () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Basic Plan</CardTitle>
-                <Badge variant="outline">Free</Badge>
+                <Badge variant="outline">
+                  Free · {SUBSCRIPTION_PLANS.BASIC.durationDays === 365 ? "1 year" : `${SUBSCRIPTION_PLANS.BASIC.durationDays} days`}
+                </Badge>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
@@ -1374,7 +1377,9 @@ const fetchDashboardData = async () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Premium Plan</CardTitle>
-                <Badge className="bg-enkaji-orange">KES 1,500/mo</Badge>
+                <Badge className="bg-enkaji-orange">
+                  KES {SUBSCRIPTION_PLANS.PREMIUM.price.toLocaleString()} / {SUBSCRIPTION_PLANS.PREMIUM.durationDays} days
+                </Badge>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
@@ -1389,7 +1394,9 @@ const fetchDashboardData = async () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Enterprise Plan</CardTitle>
-                <Badge className="bg-chart-5">KES 5,000/mo</Badge>
+                <Badge className="bg-chart-5">
+                  KES {SUBSCRIPTION_PLANS.ENTERPRISE.price.toLocaleString()} / {SUBSCRIPTION_PLANS.ENTERPRISE.durationDays} days
+                </Badge>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">

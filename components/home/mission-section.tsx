@@ -1,95 +1,67 @@
 "use client"
 
-import { Card, CardContent } from "@/components/ui/card"
-import { Shield, Truck, Users, Award } from "lucide-react"
-
-const features = [
-  {
-    icon: Shield,
-    title: "Trade Assurance",
-    description:
-      "Secure transactions with our comprehensive trade protection program. Your payments are protected until you confirm receipt.",
-    color: "text-enkaji-orange bg-enkaji-orange/10",
-  },
-  {
-    icon: Users,
-    title: "Verified Sellers",
-    description:
-      "All sellers undergo rigorous verification. Connect with trusted businesses across Kenya with confidence.",
-    color: "text-enkaji-orange bg-enkaji-orange/10",
-  },
-  {
-    icon: Truck,
-    title: "Nationwide Logistics",
-    description:
-      "Reliable delivery network covering all 47 counties. From Nairobi to Turkana, we ensure your products reach you.",
-    color: "text-enkaji-orange bg-enkaji-orange/10",
-  },
-  {
-    icon: Award,
-    title: "Quality Guarantee",
-    description:
-      "Every product meets our quality standards. Dispute resolution and quality assurance for peace of mind.",
-    color: "text-enkaji-orange bg-enkaji-orange/10",
-  },
-]
+import Link from "next/link"
+import { ArrowRight, Package, Store, Wrench } from "lucide-react"
+import { Button } from "@/components/ui/button"
 
 export function MissionSection() {
+  const steps = [
+    {
+      icon: Wrench,
+      number: "01",
+      title: "Discover a local service",
+      description: "Browse service providers and find support for the work you need done.",
+    },
+    {
+      icon: Package,
+      number: "02",
+      title: "Shop seller-listed goods",
+      description: "Explore product listings and visit a seller storefront for more details.",
+    },
+    {
+      icon: Store,
+      number: "03",
+      title: "Register before you sell",
+      description: "Create a seller account before listing surplus stock, seasonal produce, or other goods.",
+    },
+  ]
+
   return (
-    <section className="bg-gradient-to-b from-enkaji-cream/40 to-background py-16 md:py-24">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mb-10 text-center md:mb-14">
-          <p className="enkaji-eyebrow mb-3 md:mb-6">Our Promise</p>
-          <h2 className="mb-3 font-display text-3xl font-bold tracking-tight md:text-4xl lg:text-5xl">
-            <span className="enkaji-gradient-text">Why Choose Enkaji</span>
+    <section className="bg-enkaji-cream/40 py-16 md:py-24">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-16">
+        <div>
+          <p className="enkaji-eyebrow mb-3">One place for services and goods</p>
+          <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight md:text-4xl lg:text-5xl">
+            Find what you need. <span className="text-enkaji-orange">Sell what you have.</span>
           </h2>
-          <p className="mx-auto max-w-3xl px-2 text-sm leading-relaxed text-muted-foreground md:text-xl md:px-0">
-            We&apos;re transforming B2B commerce in Kenya by connecting businesses with reliable sellers, ensuring secure
-            transactions, and facilitating growth across all sectors.
+          <p className="mt-4 max-w-lg text-sm leading-7 text-muted-foreground md:text-base">
+            Discover services and products, or register your business as a seller before adding goods to the marketplace.
           </p>
-        </div>
-
-        <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6 md:mb-14">
-          {features.map((feature, index) => (
-            <Card
-              key={index}
-              className="enkaji-card"
-            >
-              <CardContent className="p-6 text-center">
-                <div
-                  className={`mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full ${feature.color}`}
-                >
-                  <feature.icon className="h-8 w-8" />
-                </div>
-                <h3 className="mb-3 text-xl font-semibold text-foreground">{feature.title}</h3>
-                <p className="leading-relaxed text-muted-foreground">{feature.description}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        <div className="rounded-2xl bg-enkaji-orange p-8 text-center text-white md:p-12">
-          <h3 className="mb-4 font-display text-3xl font-bold tracking-tight md:text-4xl">
-            Empowering Kenyan Businesses
-          </h3>
-          <p className="mx-auto mb-6 max-w-2xl text-xl text-white/80">
-            From small enterprises to large corporations, we provide the platform and tools needed to source products,
-            build partnerships, and scale operations across Kenya.
-          </p>
-          <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
-            <div>
-              <div className="mb-2 font-display text-3xl font-bold">24/7</div>
-              <div className="text-white/80">Customer Support</div>
-            </div>
-            <div>
-              <div className="mb-2 font-display text-3xl font-bold">100%</div>
-              <div className="text-white/80">Secure Payments</div>
-            </div>
-            <div>
-              <div className="mb-2 font-display text-3xl font-bold">47</div>
-              <div className="text-white/80">Counties Covered</div>
-            </div>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Button asChild>
+              <Link href="/services">Explore services <ArrowRight className="ml-2 h-4 w-4" /></Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/sell">Register as a seller</Link>
+            </Button>
           </div>
+        </div>
+
+        <div className="relative space-y-3">
+          <div aria-hidden="true" className="absolute bottom-8 left-7 top-8 hidden border-l border-dashed border-enkaji-orange/30 sm:block" />
+          {steps.map((step) => (
+            <article key={step.number} className="relative flex gap-4 rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-enkaji-orange/30 hover:shadow-md sm:gap-5 sm:p-5">
+              <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-enkaji-orange/10 text-enkaji-orange">
+                <step.icon className="h-5 w-5" strokeWidth={1.8} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-semibold tracking-[0.16em] text-enkaji-orange">STEP {step.number}</p>
+                <h3 className="mt-1 font-display text-base font-semibold text-foreground sm:text-lg">{step.title}</h3>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">{step.description}</p>
+              </div>
+              <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/60" />
+            </article>
+          ))}
         </div>
       </div>
     </section>

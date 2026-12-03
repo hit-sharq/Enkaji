@@ -54,13 +54,12 @@ export function NewsletterSection() {
   return (
     <section className="bg-enkaji-charcoal py-16 text-white">
       <div className="mx-auto max-w-7xl px-4 text-center sm:px-6">
-        <p className="enkaji-eyebrow mb-4 !text-enkaji-orange">Newsletter</p>
-        <h2 className="mb-4 font-display text-3xl font-bold tracking-tight md:text-4xl">
-          Stay Connected
+        <p className="enkaji-eyebrow mb-4 !text-enkaji-orange">Stay in the loop</p>
+        <h2 className="mb-4 font-display text-3xl font-semibold tracking-tight md:text-4xl">
+          Get the next trade update
         </h2>
-        <p className="mx-auto mb-8 max-w-2xl text-xl text-white/70">
-          Subscribe to our newsletter for updates on new products, artisan stories, and exclusive offers from the Enkaji
-          community.
+        <p className="mx-auto mb-8 max-w-2xl text-base leading-7 text-white/70 md:text-lg">
+          Occasional marketplace news, new listings, and useful updates for buyers and sellers.
         </p>
 
         <form onSubmit={handleSubmit} className="mx-auto flex max-w-md flex-col gap-4 sm:flex-row">

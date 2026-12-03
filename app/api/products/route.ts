@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
+import { SUBSCRIPTION_PLANS } from "@/lib/subscription-plans"
 import { getCurrentUser } from "@/lib/auth"
 import { productSchema } from "@/lib/validation"
 import { handleApiError, ValidationError, AuthenticationError } from "@/lib/error"
@@ -244,13 +245,7 @@ export async function POST(request: NextRequest) {
       where: { sellerId: user.id }
     })
 
-    const planLimits: { [key: string]: number } = {
-      BASIC: 20,
-      PREMIUM: -1, // Unlimited
-      ENTERPRISE: -1, // Unlimited
-    }
-
-    const maxProducts = planLimits[subscription.plan] || 20
+    const maxProducts = SUBSCRIPTION_PLANS[subscription.plan]?.maxProducts ?? SUBSCRIPTION_PLANS.BASIC.maxProducts
     if (maxProducts !== -1 && productCount >= maxProducts) {
       throw new ValidationError(`You have reached the maximum number of products (${maxProducts}) for your ${subscription.plan} plan. Please upgrade to add more products.`)
     }

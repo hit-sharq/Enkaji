@@ -7,6 +7,7 @@ import { sendEmail, sellerRegistrationEmail } from "@/lib/email"
 import { pesapalService } from "@/lib/pesapal"
 import { appConfig } from "@/lib/app-config"
 import { getSellerSubscription, isSubscriptionActive } from "@/lib/subscription"
+import { getSubscriptionPeriodEnd, SUBSCRIPTION_PLANS, type SubscriptionPlanType } from "@/lib/subscription-plans"
 
 export async function POST(req: NextRequest) {
   try {
@@ -28,7 +29,8 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json()
-    const { businessName, description, location, phoneNumber, website, businessType, plan = "BASIC" } = body
+    const { businessName, description, location, phoneNumber, website, businessType } = body
+    const requestedPlan = body.plan ?? "BASIC"
 
     if (!businessName || !location || !phoneNumber || !businessType) {
       return NextResponse.json(
@@ -38,6 +40,13 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       )
     }
+
+    if (typeof requestedPlan !== "string" || !(requestedPlan in SUBSCRIPTION_PLANS)) {
+      return NextResponse.json({ error: "Invalid subscription plan" }, { status: 400 })
+    }
+
+    const plan = requestedPlan as SubscriptionPlanType
+    const selectedPlan = SUBSCRIPTION_PLANS[plan]
 
     const existingSubscription = await getSellerSubscription(user.id)
 
@@ -54,7 +63,14 @@ export async function POST(req: NextRequest) {
 
       if (existingSubscription.status === "UNPAID") {
         const payment = await db.pesapalPayment.findFirst({
-          where: { orderId: existingSubscription.id },
+          where: {
+            userId: user.id,
+            OR: [
+              { orderId: existingSubscription.id },
+              { orderId: { startsWith: `SUB-${existingSubscription.id}-` } },
+              { pesapalMerchantRef: { startsWith: `SUB-${existingSubscription.id}-` } },
+            ],
+          },
           orderBy: { createdAt: "desc" },
         })
 
@@ -68,18 +84,10 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const SUBSCRIPTION_PLANS: Record<string, { price: number }> = {
-      BASIC: { price: 0 },
-      PREMIUM: { price: 1500 },
-      ENTERPRISE: { price: 5000 },
-    }
-
-    const selectedPlan = SUBSCRIPTION_PLANS[plan] || SUBSCRIPTION_PLANS.BASIC
     const isFreePlan = selectedPlan.price === 0
 
     const now = new Date()
-    const periodEnd = new Date()
-    periodEnd.setMonth(periodEnd.getMonth() + 1)
+    const periodEnd = getSubscriptionPeriodEnd(plan, now)
 
     const existingSlugs = await db.sellerProfile.findMany({
       select: { slug: true },
@@ -118,7 +126,7 @@ export async function POST(req: NextRequest) {
     const subscription = await db.sellerSubscription.upsert({
       where: { sellerId: user.id },
       update: {
-        plan: plan as any,
+        plan,
         status: isFreePlan ? "ACTIVE" : "UNPAID",
         currentPeriodStart: now,
         currentPeriodEnd: periodEnd,
@@ -126,7 +134,7 @@ export async function POST(req: NextRequest) {
       },
       create: {
         sellerId: user.id,
-        plan: plan as any,
+        plan,
         status: isFreePlan ? "ACTIVE" : "UNPAID",
         currentPeriodStart: now,
         currentPeriodEnd: periodEnd,
@@ -145,9 +153,8 @@ export async function POST(req: NextRequest) {
         id: `SUB-${subscription.id}-${Date.now()}`,
         currency: "KES",
         amount: selectedPlan.price,
-        description: `${plan} Subscription — ${appConfig.APP_FULL_NAME}`,
+        description: `${selectedPlan.name} Subscription — ${appConfig.APP_FULL_NAME}`,
         callback_url: `${appConfig.APP_URL}/api/pesapal/callback`,
-        notification_id: subscription.id,
         billing_address: {
           email_address: user.email,
           phone_number: phoneNumber,
@@ -166,7 +173,7 @@ export async function POST(req: NextRequest) {
 
       await db.pesapalPayment.create({
         data: {
-          orderId: subscription.id,
+          orderId: pesapalResponse.merchant_reference,
           userId: user.id,
           amount: selectedPlan.price,
           currency: "KES",

@@ -5,13 +5,15 @@ import { ShoppingCart, Plus } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { useTransition } from "react"
 import { csrfFetch } from "@/lib/csrf-client"
+import { cn } from "@/lib/utils"
 
 interface AddToCartButtonProps {
   productId: string
   productName: string
+  className?: string
 }
 
-export function AddToCartButton({ productId, productName }: AddToCartButtonProps) {
+export function AddToCartButton({ productId, productName, className }: AddToCartButtonProps) {
   const { toast } = useToast()
   const [isPending, startTransition] = useTransition()
 
@@ -51,7 +53,7 @@ export function AddToCartButton({ productId, productName }: AddToCartButtonProps
     <Button
       onClick={handleAddToCart}
       disabled={isPending}
-      className="flex items-center gap-2"
+      className={cn("flex items-center gap-2", className)}
       size="sm"
     >
       {isPending ? (
