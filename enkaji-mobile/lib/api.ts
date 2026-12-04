@@ -64,13 +64,16 @@ class ApiClient {
    // Products
    async getProducts(params?: {
      category?: string
+     categoryName?: string
      search?: string
      minPrice?: number
      maxPrice?: number
+     minRating?: number
      sortBy?: string
      page?: number
      limit?: number
      location?: string
+     clearance?: boolean
    }) {
     const response = await this.client.get('/api/products', { params })
     return response.data

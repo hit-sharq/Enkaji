@@ -119,6 +119,10 @@ export interface Product {
   specifications: Record<string, string> | null
   isActive: boolean
   isFeatured: boolean
+  isClearance?: boolean
+  clearanceReason?: string | null
+  clearanceEndDate?: string | null
+  clearanceViews?: number
   weight: number | null
   dimensions: Dimensions | null
   shippingClass: string | null

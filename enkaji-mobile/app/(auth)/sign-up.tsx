@@ -14,24 +14,19 @@ import {
 } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Feather } from '@expo/vector-icons'
-import { useSignUp, useOAuth } from '@clerk/clerk-expo'
-import * as WebBrowser from 'expo-web-browser'
-import * as Linking from 'expo-linking'
+import { useSignUp } from '@clerk/clerk-expo'
 import { Colors } from '@/lib/theme'
-
-WebBrowser.maybeCompleteAuthSession()
+import { SocialAuthButtons } from '@/components/auth/SocialAuthButtons'
 
 export default function SignUpScreen() {
   const router = useRouter()
   const { signUp, setActive, isLoaded } = useSignUp()
-  const { startOAuthFlow } = useOAuth({ strategy: 'oauth_google' })
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
 
   const handleSignUp = async () => {
     if (!firstName || !lastName || !email || !password) {
@@ -67,25 +62,6 @@ export default function SignUpScreen() {
       Alert.alert('Sign Up Failed', message)
     } finally {
       setIsLoading(false)
-    }
-  }
-
-  const handleGoogleSignUp = async () => {
-    setIsGoogleLoading(true)
-    try {
-      const { createdSessionId, setActive: setActiveSession } = await startOAuthFlow({
-        redirectUrl: Linking.createURL('/(tabs)', { scheme: 'enkaji' }),
-      })
-
-      if (createdSessionId && setActiveSession) {
-        await setActiveSession({ session: createdSessionId })
-        router.replace('/(tabs)')
-      }
-    } catch (error: any) {
-      const message = error.errors?.[0]?.message || error.message || 'Google sign-up failed'
-      Alert.alert('Google Sign-Up Failed', message)
-    } finally {
-      setIsGoogleLoading(false)
     }
   }
 
@@ -201,28 +177,7 @@ export default function SignUpScreen() {
                 )}
               </TouchableOpacity>
 
-              <View style={styles.divider}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>OR</Text>
-                <View style={styles.dividerLine} />
-              </View>
-
-              <TouchableOpacity
-                style={[styles.googleButton, isGoogleLoading && styles.buttonDisabled]}
-                onPress={handleGoogleSignUp}
-                disabled={isGoogleLoading}
-              >
-                {isGoogleLoading ? (
-                  <ActivityIndicator size="small" color={Colors.text.primary} />
-                ) : (
-                  <>
-                    <View style={styles.googleIconContainer}>
-                      <Feather name="chrome" size={20} color="#4285F4" />
-                    </View>
-                    <Text style={styles.googleButtonText}>Continue with Google</Text>
-                  </>
-                )}
-              </TouchableOpacity>
+              <SocialAuthButtons />
             </View>
 
             <View style={styles.footer}>
@@ -391,45 +346,6 @@ const styles = StyleSheet.create({
     color: Colors.text.white,
     fontSize: 17,
     fontWeight: '700',
-  },
-  divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 24,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: Colors.border,
-  },
-  dividerText: {
-    marginHorizontal: 16,
-    color: Colors.text.tertiary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  googleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.text.white,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-    paddingVertical: 16,
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  googleIconContainer: {
-    marginRight: 12,
-  },
-  googleButtonText: {
-    fontSize: 16,
-    color: Colors.text.primary,
-    fontWeight: '600',
   },
   footer: {
     flexDirection: 'row',

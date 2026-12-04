@@ -104,7 +104,14 @@ export default function ProductDetailScreen() {
         }
       }
 
-      Alert.alert('Added to Cart', `${product.name} (x${quantity}) added to your cart!`)
+      Alert.alert(
+        'Added to cart',
+        `${product.name} (x${quantity}) is in your cart.`,
+        [
+          { text: 'Keep browsing', style: 'cancel' },
+          { text: 'View cart', onPress: () => router.push('/(tabs)/cart') },
+        ]
+      )
     } catch (error) {
       Alert.alert('Error', 'Failed to add item to cart.')
     } finally {

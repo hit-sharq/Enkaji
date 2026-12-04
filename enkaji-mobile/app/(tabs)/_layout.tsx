@@ -1,8 +1,45 @@
 import { Tabs } from 'expo-router'
-import { View, Text, StyleSheet } from 'react-native'
+import { BottomTabBar, type BottomTabBarProps } from '@react-navigation/bottom-tabs'
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { Feather } from '@expo/vector-icons'
 import { Colors } from '@/lib/theme'
 import { useCartStore } from '@/lib/store'
+
+function CartAwareTabBar(props: BottomTabBarProps) {
+  const totalItems = useCartStore((s) => s.totalItems)
+  const totalPrice = useCartStore((s) => s.totalPrice)
+  const currentRoute = props.state.routes[props.state.index]?.name
+  const showCartSummary = totalItems > 0 && currentRoute !== 'cart'
+
+  return (
+    <View style={styles.tabBarContainer}>
+      {showCartSummary && (
+        <TouchableOpacity
+          style={styles.cartSummary}
+          onPress={() => props.navigation.navigate('cart')}
+          accessibilityRole="button"
+          accessibilityLabel={`View cart, ${totalItems} items, KES ${totalPrice.toLocaleString()}`}
+        >
+          <View style={styles.cartSummaryIcon}>
+            <Feather name="shopping-bag" size={18} color={Colors.primary} />
+            <View style={styles.cartSummaryBadge}>
+              <Text style={styles.cartSummaryBadgeText}>{totalItems > 99 ? '99+' : totalItems}</Text>
+            </View>
+          </View>
+          <View style={styles.cartSummaryCopy}>
+            <Text style={styles.cartSummaryTitle}>Cart ready</Text>
+            <Text style={styles.cartSummarySubtitle}>
+              {totalItems} {totalItems === 1 ? 'item' : 'items'} · KES {totalPrice.toLocaleString()}
+            </Text>
+          </View>
+          <Text style={styles.cartSummaryAction}>View cart</Text>
+          <Feather name="chevron-right" size={18} color={Colors.primary} />
+        </TouchableOpacity>
+      )}
+      <BottomTabBar {...props} />
+    </View>
+  )
+}
 
 function CartTabIcon({ color, size }: { color: string; size: number }) {
   const totalItems = useCartStore((s) => s.totalItems)
@@ -21,6 +58,7 @@ function CartTabIcon({ color, size }: { color: string; size: number }) {
 export default function TabLayout() {
   return (
     <Tabs
+      tabBar={(props) => <CartAwareTabBar {...props} />}
       screenOptions={{
         tabBarActiveTintColor: Colors.primary,
         tabBarInactiveTintColor: Colors.text.muted,
@@ -110,6 +148,67 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
+  tabBarContainer: {
+    backgroundColor: Colors.background,
+  },
+  cartSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 14,
+    marginTop: 10,
+    marginBottom: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: '#FFF7F1',
+    borderWidth: 1,
+    borderColor: '#F6D6C1',
+  },
+  cartSummaryIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.background,
+  },
+  cartSummaryBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -5,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.primary,
+  },
+  cartSummaryBadgeText: {
+    color: Colors.text.white,
+    fontSize: 9,
+    fontWeight: '700',
+  },
+  cartSummaryCopy: {
+    flex: 1,
+    marginLeft: 10,
+  },
+  cartSummaryTitle: {
+    color: Colors.text.primary,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  cartSummarySubtitle: {
+    color: Colors.text.tertiary,
+    fontSize: 11,
+    marginTop: 2,
+  },
+  cartSummaryAction: {
+    color: Colors.primary,
+    fontSize: 12,
+    fontWeight: '700',
+    marginRight: 2,
+  },
   badge: {
     position: 'absolute',
     top: -6,
