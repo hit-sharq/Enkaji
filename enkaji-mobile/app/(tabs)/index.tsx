@@ -9,62 +9,65 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
-  TextInput,
+  Alert,
 } from 'react-native'
 import { useRouter } from 'expo-router'
-import { MaterialCommunityIcons, Feather } from '@expo/vector-icons'
+import { Feather } from '@expo/vector-icons'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useProductsStore, useCartStore } from '@/lib/store'
-import { Product, Category } from '@/types'
+import { useAuthStore, useProductsStore, useCartStore } from '@/lib/store'
+import { Product, Category, ServiceLite } from '@/types'
 import api from '@/lib/api'
 import { Colors, PLACEHOLDER_IMAGE } from '@/lib/theme'
 import { ProductCard } from '@/components/ProductCard'
-import { CategoryCard } from '@/components/CategoryCard'
-import { SearchBar } from '@/components/SearchBar'
-import { Toast } from '@/components/Toast'
-import { LoadingSkeletons } from '@/components/LoadingSkeletons'
-
-const PROMO_BANNERS = [
-  { title: 'New Arrivals', subtitle: 'Discover fresh products', bg: Colors.primary },
-  { title: 'Top Sellers', subtitle: 'Trending this week', bg: '#F7894A' },
-  { title: 'B2B Deals', subtitle: 'Bulk order discounts', bg: '#D4551A' },
-]
 
 export default function HomeScreen() {
   const router = useRouter()
   const { featuredProducts, categories, setFeaturedProducts, setCategories, isLoading, setLoading } = useProductsStore()
   const { addItem } = useCartStore()
+  const { isAuthenticated } = useAuthStore()
+  const [clearanceProducts, setClearanceProducts] = useState<Product[]>([])
+  const [featuredServices, setFeaturedServices] = useState<ServiceLite[]>([])
   const [refreshing, setRefreshing] = useState(false)
-  const [activeBanner, setActiveBanner] = useState(0)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [toastMessage, setToastMessage] = useState('')
-  const [showToast, setShowToast] = useState(false)
-  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info')
+  const [hasLoadError, setHasLoadError] = useState(false)
 
   useEffect(() => {
     loadData()
   }, [])
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveBanner((b) => (b + 1) % PROMO_BANNERS.length)
-    }, 3500)
-    return () => clearInterval(interval)
-  }, [])
-
   const loadData = async () => {
     setLoading(true)
     try {
-      const [productsRes, categoriesRes] = await Promise.all([
+      const [productsResult, categoriesResult, clearanceResult, servicesResult] = await Promise.allSettled([
         api.getProducts({ limit: 12 }),
         api.getCategories(),
+        api.getProducts({ clearance: true, limit: 8 }),
+        api.getServices({ limit: 8 }),
       ])
-      if (productsRes.products) setFeaturedProducts(productsRes.products)
-      if (categoriesRes.categories) setCategories(categoriesRes.categories)
-      else if (Array.isArray(categoriesRes)) setCategories(categoriesRes)
-    } catch (error) {
-      console.error('[v0] Error loading data:', error)
-      showToastMessage('Failed to load products', 'error')
+      if (productsResult.status === 'rejected') console.error('Failed to load products:', productsResult.reason)
+      if (categoriesResult.status === 'rejected') console.error('Failed to load categories:', categoriesResult.reason)
+      if (clearanceResult.status === 'rejected') console.error('Failed to load clearance deals:', clearanceResult.reason)
+      if (servicesResult.status === 'rejected') console.error('Failed to load services:', servicesResult.reason)
+
+      if (productsResult.status === 'fulfilled') {
+        setFeaturedProducts(productsResult.value.products || [])
+      }
+      if (categoriesResult.status === 'fulfilled') {
+        const categoriesResponse = categoriesResult.value
+        if (categoriesResponse.categories) setCategories(categoriesResponse.categories)
+        else if (Array.isArray(categoriesResponse)) setCategories(categoriesResponse)
+      }
+      if (clearanceResult.status === 'fulfilled') {
+        setClearanceProducts(clearanceResult.value.products || [])
+      }
+      if (servicesResult.status === 'fulfilled') {
+        setFeaturedServices(servicesResult.value.services || [])
+      }
+      setHasLoadError(
+        productsResult.status === 'rejected' ||
+        categoriesResult.status === 'rejected' ||
+        clearanceResult.status === 'rejected' ||
+        servicesResult.status === 'rejected'
+      )
     } finally {
       setLoading(false)
     }
@@ -76,18 +79,7 @@ export default function HomeScreen() {
     setRefreshing(false)
   }
 
-  const handleSearch = () => {
-    if (searchQuery.trim()) router.push(`/search?q=${searchQuery}`)
-    else router.push('/search')
-  }
-
-  const showToastMessage = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
-    setToastMessage(message)
-    setToastType(type)
-    setShowToast(true)
-  }
-
-  const handleAddToCart = (product: Product) => {
+  const handleAddToCart = async (product: Product) => {
     addItem({
       id: `cart-${product.id}-${Date.now()}`,
       productId: product.id,
@@ -95,59 +87,32 @@ export default function HomeScreen() {
       quantity: 1,
       createdAt: new Date().toISOString(),
     })
-    showToastMessage(`${product.name} added to cart`, 'success')
+    if (isAuthenticated) {
+      void api.addToCart(product.id, 1).catch((error) => {
+        console.warn('Could not sync cart item. It is still available in your cart on this device.', error)
+      })
+    }
+    Alert.alert('Added to cart', `${product.name} is in your cart.`, [
+      { text: 'Keep browsing', style: 'cancel' },
+      { text: 'View cart', onPress: () => router.push('/(tabs)/cart') },
+    ])
   }
 
   const renderProductCard = ({ item }: { item: Product }) => {
-    const discount =
-      item.comparePrice && item.comparePrice > item.price
-        ? Math.round(((item.comparePrice - item.price) / item.comparePrice) * 100)
-        : 0
-
     return (
-      <TouchableOpacity
-        style={styles.productCard}
-        onPress={() => router.push(`/product/${item.id}`)}
-        activeOpacity={0.9}
-      >
-        <View style={styles.productImageWrapper}>
-          <Image
-            source={{ uri: item.images?.[0] || PLACEHOLDER_IMAGE }}
-            style={styles.productImage}
-            resizeMode="cover"
-          />
-          {discount > 0 && (
-            <View style={styles.discountBadge}>
-              <Text style={styles.discountText}>-{discount}%</Text>
-            </View>
-          )}
-        </View>
-        <View style={styles.productInfo}>
-          <Text style={styles.productCategory}>{item.category?.name}</Text>
-          <Text style={styles.productName} numberOfLines={2}>{item.name}</Text>
-          <View style={styles.priceRow}>
-            <Text style={styles.productPrice}>KES {item.price.toLocaleString()}</Text>
-            {item.comparePrice && item.comparePrice > item.price && (
-              <Text style={styles.comparePrice}>KES {item.comparePrice.toLocaleString()}</Text>
-            )}
-          </View>
-          {item._count?.reviews ? (
-            <View style={styles.ratingRow}>
-              <Feather name="star" size={11} color={Colors.gold} />
-              <Text style={styles.ratingText}>
-                {item.avgRating?.toFixed(1)} ({item._count.reviews})
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      </TouchableOpacity>
+      <ProductCard
+        product={item}
+        variant="featured"
+        onPress={(product) => router.push(`/product/${product.id}`)}
+        onAddToCart={handleAddToCart}
+      />
     )
   }
 
   const renderCategoryCard = ({ item }: { item: Category }) => (
     <TouchableOpacity
       style={styles.categoryCard}
-      onPress={() => router.push(`/search?category=${item.slug}`)}
+      onPress={() => router.push(`/search?categoryName=${encodeURIComponent(item.name)}`)}
       activeOpacity={0.85}
     >
       <Image
@@ -161,6 +126,31 @@ export default function HomeScreen() {
     </TouchableOpacity>
   )
 
+  const renderServiceCard = ({ item }: { item: ServiceLite }) => (
+    <TouchableOpacity
+      style={styles.serviceCard}
+      onPress={() => router.push({ pathname: '/services/[id]', params: { id: item.id } })}
+      activeOpacity={0.9}
+    >
+      <Image
+        source={{ uri: item.images?.[0] || PLACEHOLDER_IMAGE }}
+        style={styles.serviceImage}
+        resizeMode="cover"
+      />
+      <View style={styles.serviceInfo}>
+        <Text style={styles.serviceCategory} numberOfLines={1}>{item.category}</Text>
+        <Text style={styles.serviceName} numberOfLines={2}>{item.name}</Text>
+        <Text style={styles.serviceProvider} numberOfLines={1}>{item.provider.businessName}</Text>
+        <View style={styles.serviceMeta}>
+          <Text style={styles.servicePrice}>KES {item.price.toLocaleString()}</Text>
+          {item.averageRating > 0 && (
+            <Text style={styles.serviceRating}>★ {item.averageRating.toFixed(1)}</Text>
+          )}
+        </View>
+      </View>
+    </TouchableOpacity>
+  )
+
   if (isLoading && featuredProducts.length === 0) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
@@ -169,8 +159,6 @@ export default function HomeScreen() {
       </SafeAreaView>
     )
   }
-
-  const banner = PROMO_BANNERS[activeBanner]
 
   return (
     <View style={styles.outerContainer}>
@@ -190,8 +178,8 @@ export default function HomeScreen() {
         <SafeAreaView edges={['top']} style={styles.heroSection}>
           <View style={styles.heroTop}>
             <View>
-              <Text style={styles.heroGreeting}>Kenya's B2B Marketplace</Text>
-              <Text style={styles.heroTitle}>Enkaji</Text>
+              <Text style={styles.heroGreeting}>GOODS · CLEARANCE · SERVICES</Text>
+              <Text style={styles.heroTitle}>Find what you need.</Text>
             </View>
             <TouchableOpacity
               style={styles.notifButton}
@@ -208,54 +196,51 @@ export default function HomeScreen() {
             activeOpacity={0.85}
           >
             <Feather name="search" size={18} color={Colors.text.tertiary} />
-            <Text style={styles.heroSearchPlaceholder}>Search products, categories...</Text>
+            <Text style={styles.heroSearchPlaceholder}>Search goods, deals and services</Text>
             <View style={styles.heroSearchFilter}>
               <Feather name="sliders" size={16} color={Colors.primary} />
             </View>
           </TouchableOpacity>
 
-          {/* Stats Strip */}
-          <View style={styles.statsStrip}>
-            <View style={styles.statItem}>
-              <Text style={styles.statNumber}>50K+</Text>
-              <Text style={styles.statLabel}>Products</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statNumber}>5K+</Text>
-              <Text style={styles.statLabel}>Suppliers</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statNumber}>47</Text>
-              <Text style={styles.statLabel}>Counties</Text>
-            </View>
-          </View>
+          <Text style={styles.heroDescription}>
+            Discover local expertise and good-value stock from businesses across Kenya.
+          </Text>
         </SafeAreaView>
 
-        {/* Promo Banner */}
-        <View style={[styles.promoBanner, { backgroundColor: banner.bg }]}>
-          <View style={styles.promoBannerContent}>
-            <View>
-              <Text style={styles.promoBannerTitle}>{banner.title}</Text>
-              <Text style={styles.promoBannerSub}>{banner.subtitle}</Text>
-            </View>
-            <TouchableOpacity
-              style={styles.promoBannerBtn}
-              onPress={() => router.push('/search')}
-            >
-              <Text style={styles.promoBannerBtnText}>Shop</Text>
-              <Feather name="arrow-right" size={14} color={banner.bg} />
+        {hasLoadError && (
+          <View style={styles.loadError}>
+            <Text style={styles.loadErrorText}>Some sections could not load.</Text>
+            <TouchableOpacity onPress={() => void loadData()}>
+              <Text style={styles.loadErrorAction}>Retry</Text>
             </TouchableOpacity>
           </View>
-          <View style={styles.promoDots}>
-            {PROMO_BANNERS.map((_, i) => (
-              <View
-                key={i}
-                style={[styles.promoDot, i === activeBanner && styles.promoDotActive]}
-              />
-            ))}
-          </View>
+        )}
+
+        <View style={styles.discoveryRow}>
+          <TouchableOpacity
+            style={[styles.discoveryCard, styles.clearanceDiscoveryCard]}
+            onPress={() => router.push('/search?mode=clearance')}
+            activeOpacity={0.9}
+          >
+            <View style={styles.discoveryIcon}>
+              <Feather name="tag" size={18} color={Colors.primary} />
+            </View>
+            <Text style={styles.discoveryTitle}>Clearance deals</Text>
+            <Text style={styles.discoverySubtitle}>Limited stock, better prices</Text>
+            <Feather name="arrow-up-right" size={16} color={Colors.primary} style={styles.discoveryArrow} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.discoveryCard, styles.servicesDiscoveryCard]}
+            onPress={() => router.push('/search?mode=services')}
+            activeOpacity={0.9}
+          >
+            <View style={styles.discoveryIcon}>
+              <Feather name="tool" size={18} color={Colors.primary} />
+            </View>
+            <Text style={styles.discoveryTitle}>Find a service</Text>
+            <Text style={styles.discoverySubtitle}>Book trusted local pros</Text>
+            <Feather name="arrow-up-right" size={16} color={Colors.primary} style={styles.discoveryArrow} />
+          </TouchableOpacity>
         </View>
 
         {/* Categories */}
@@ -264,7 +249,7 @@ export default function HomeScreen() {
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Shop by Category</Text>
               <TouchableOpacity onPress={() => router.push('/search')}>
-                <Text style={styles.seeAllText}>See All</Text>
+                <Text style={styles.seeAllText}>See all</Text>
               </TouchableOpacity>
             </View>
             <FlatList
@@ -278,12 +263,58 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {/* Featured Products */}
+        {clearanceProducts.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <View>
+                <Text style={styles.sectionTitle}>Clearance finds</Text>
+                <Text style={styles.sectionSubtitle}>Limited stock, listed by sellers</Text>
+              </View>
+              <TouchableOpacity onPress={() => router.push('/search?mode=clearance')}>
+                <Text style={styles.seeAllText}>See all</Text>
+              </TouchableOpacity>
+            </View>
+            <FlatList
+              horizontal
+              data={clearanceProducts.slice(0, 8)}
+              renderItem={renderProductCard}
+              keyExtractor={(item) => `${item.id}-clearance`}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalList}
+            />
+          </View>
+        )}
+
+        {featuredServices.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <View>
+                <Text style={styles.sectionTitle}>Services near you</Text>
+                <Text style={styles.sectionSubtitle}>Book help from local professionals</Text>
+              </View>
+              <TouchableOpacity onPress={() => router.push('/search?mode=services')}>
+                <Text style={styles.seeAllText}>See all</Text>
+              </TouchableOpacity>
+            </View>
+            <FlatList
+              horizontal
+              data={featuredServices.slice(0, 8)}
+              renderItem={renderServiceCard}
+              keyExtractor={(item) => item.id}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalList}
+            />
+          </View>
+        )}
+
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Featured Products</Text>
+            <View>
+              <Text style={styles.sectionTitle}>Everyday goods</Text>
+              <Text style={styles.sectionSubtitle}>Browse products from Enkaji sellers</Text>
+            </View>
             <TouchableOpacity onPress={() => router.push('/search')}>
-              <Text style={styles.seeAllText}>See All</Text>
+              <Text style={styles.seeAllText}>See all</Text>
             </TouchableOpacity>
           </View>
           {featuredProducts.length > 0 ? (
@@ -302,35 +333,15 @@ export default function HomeScreen() {
           )}
         </View>
 
-        {/* New Arrivals */}
-        {featuredProducts.length > 4 && (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>New Arrivals</Text>
-              <TouchableOpacity onPress={() => router.push('/search?sort=newest')}>
-                <Text style={styles.seeAllText}>See All</Text>
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              horizontal
-              data={featuredProducts.slice(4, 12)}
-              renderItem={renderProductCard}
-              keyExtractor={(item) => `${item.id}-new`}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.horizontalList}
-            />
-          </View>
-        )}
-
         {/* Value Props */}
         <View style={styles.valueSection}>
           <Text style={styles.sectionTitle}>Why Enkaji?</Text>
           <View style={styles.valueGrid}>
             {[
               { icon: 'shield', title: 'Secure Payments', desc: 'Protected by Pesapal & escrow', color: '#10B981' },
-              { icon: 'truck', title: 'Nationwide Delivery', desc: 'All 47 counties covered', color: '#3B82F6' },
-              { icon: 'award', title: 'Verified Sellers', desc: 'Background-checked suppliers', color: '#F36A1B' },
-              { icon: 'users', title: 'B2B & B2C', desc: 'Built for businesses & individuals', color: Colors.primary },
+              { icon: 'briefcase', title: 'Local expertise', desc: 'Find services for everyday needs', color: '#3B82F6' },
+              { icon: 'tag', title: 'Clearance stock', desc: 'Discover limited seller listings', color: '#F36A1B' },
+              { icon: 'shopping-bag', title: 'Useful goods', desc: 'Browse products from local sellers', color: Colors.primary },
             ].map((item, i) => (
               <View key={i} style={styles.valueCard}>
                 <View style={[styles.valueIconBg, { backgroundColor: item.color + '18' }]}>
@@ -348,7 +359,7 @@ export default function HomeScreen() {
           <View style={styles.sellerCTAContent}>
             <View>
               <Text style={styles.sellerCTATitle}>Sell on Enkaji</Text>
-              <Text style={styles.sellerCTAText}>Join 5K+ sellers growing their business</Text>
+              <Text style={styles.sellerCTAText}>List your goods or offer a service</Text>
             </View>
             <TouchableOpacity
               style={styles.sellerCTABtn}
@@ -441,85 +452,77 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  statsStrip: {
+  heroDescription: {
+    color: 'rgba(255,255,255,0.82)',
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  loadError: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 14,
-    paddingVertical: 12,
-  },
-  statItem: {
     alignItems: 'center',
-    flex: 1,
+    justifyContent: 'space-between',
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#FFF1E7',
   },
-  statDivider: {
-    width: 1,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    marginVertical: 4,
+  loadErrorText: {
+    color: Colors.text.secondary,
+    fontSize: 12,
   },
-  statNumber: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: Colors.text.white,
+  loadErrorAction: {
+    color: Colors.primaryDark,
+    fontSize: 12,
+    fontWeight: '700',
   },
-  statLabel: {
-    fontSize: 11,
-    color: 'rgba(255,255,255,0.7)',
-    marginTop: 2,
-    fontWeight: '500',
-  },
-  // Promo Banner
-  promoBanner: {
+  discoveryRow: {
+    flexDirection: 'row',
+    gap: 10,
     marginHorizontal: 16,
     marginTop: 16,
+  },
+  discoveryCard: {
+    flex: 1,
+    minHeight: 132,
+    backgroundColor: Colors.background,
     borderRadius: 16,
-    padding: 18,
-    overflow: 'hidden',
+    padding: 14,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
   },
-  promoBannerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  clearanceDiscoveryCard: {
+    backgroundColor: '#FFF8F2',
+  },
+  servicesDiscoveryCard: {
+    backgroundColor: '#F7F9FC',
+  },
+  discoveryIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: Colors.background,
+    justifyContent: 'center',
     alignItems: 'center',
+    marginBottom: 10,
   },
-  promoBannerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: Colors.text.white,
+  discoveryTitle: {
+    color: Colors.text.primary,
+    fontSize: 14,
+    fontWeight: '700',
     marginBottom: 4,
   },
-  promoBannerSub: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.75)',
+  discoverySubtitle: {
+    color: Colors.text.tertiary,
+    fontSize: 11,
+    lineHeight: 15,
+    paddingRight: 8,
   },
-  promoBannerBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.text.white,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    gap: 4,
-  },
-  promoBannerBtnText: {
-    fontWeight: '700',
-    fontSize: 13,
-    color: Colors.text.primary,
-  },
-  promoDots: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 12,
-    gap: 5,
-  },
-  promoDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.4)',
-  },
-  promoDotActive: {
-    backgroundColor: Colors.text.white,
-    width: 18,
+  discoveryArrow: {
+    position: 'absolute',
+    right: 12,
+    top: 14,
   },
   // Sections
   section: {
@@ -536,6 +539,11 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontWeight: '700',
     color: Colors.text.primary,
+  },
+  sectionSubtitle: {
+    color: Colors.text.tertiary,
+    fontSize: 12,
+    marginTop: 3,
   },
   seeAllText: {
     fontSize: 13,
@@ -565,7 +573,7 @@ const styles = StyleSheet.create({
   },
   categoryOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(139, 38, 53, 0.45)',
+    backgroundColor: 'rgba(211, 85, 26, 0.42)',
     justifyContent: 'flex-end',
     padding: 8,
   },
@@ -577,84 +585,57 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
-  // Product Card
-  productCard: {
-    width: 155,
-    backgroundColor: Colors.background,
+  serviceCard: {
+    width: 220,
     borderRadius: 16,
-    marginRight: 12,
     overflow: 'hidden',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    backgroundColor: Colors.background,
+    marginRight: 12,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
   },
-  productImageWrapper: {
-    position: 'relative',
-  },
-  productImage: {
+  serviceImage: {
     width: '100%',
-    height: 150,
+    height: 118,
     backgroundColor: Colors.backgroundLight,
   },
-  discountBadge: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    backgroundColor: Colors.primary,
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+  serviceInfo: {
+    padding: 12,
   },
-  discountText: {
-    color: Colors.text.white,
-    fontSize: 9,
-    fontWeight: '700',
-  },
-  productInfo: {
-    padding: 10,
-  },
-  productCategory: {
-    fontSize: 9,
-    color: Colors.text.tertiary,
+  serviceCategory: {
+    color: Colors.primary,
+    fontSize: 10,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    marginBottom: 3,
+    marginBottom: 4,
   },
-  productName: {
-    fontSize: 12,
-    fontWeight: '600',
+  serviceName: {
     color: Colors.text.primary,
-    lineHeight: 16,
-    marginBottom: 6,
-    minHeight: 32,
-  },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  productPrice: {
     fontSize: 14,
-    fontWeight: '800',
-    color: Colors.primary,
+    fontWeight: '700',
+    minHeight: 36,
   },
-  comparePrice: {
-    fontSize: 10,
-    color: Colors.text.muted,
-    textDecorationLine: 'line-through',
-  },
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  serviceProvider: {
+    color: Colors.text.tertiary,
+    fontSize: 11,
     marginTop: 4,
   },
-  ratingText: {
-    fontSize: 10,
-    color: Colors.text.tertiary,
-    marginLeft: 3,
+  serviceMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  servicePrice: {
+    color: Colors.primary,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  serviceRating: {
+    color: Colors.text.secondary,
+    fontSize: 11,
+    fontWeight: '600',
   },
   emptyProducts: {
     height: 120,

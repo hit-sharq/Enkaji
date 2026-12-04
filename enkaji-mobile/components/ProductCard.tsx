@@ -3,6 +3,7 @@ import { View, Text, Image, Pressable, StyleSheet } from 'react-native'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useFavoritesStore } from '@/lib/store'
 import { Product } from '@/types'
+import { Colors } from '@/lib/theme'
 
 interface ProductCardProps {
   product: Product
@@ -34,17 +35,21 @@ export function ProductCard({ product, onPress, onAddToCart, variant = 'grid' }:
   const isFeatured = variant === 'featured'
 
   return (
-    <Pressable
-      style={[styles.container, isFeatured && styles.featuredContainer]}
-      onPress={() => onPress?.(product)}
-    >
+    <View style={[styles.container, isFeatured && styles.featuredContainer]}>
       {/* Image Container */}
       <View style={[styles.imageContainer, isFeatured && styles.featuredImage]}>
-        <Image
-          source={{ uri: product.images?.[0] || 'https://via.placeholder.com/200' }}
-          style={styles.image}
-          resizeMode="cover"
-        />
+        <Pressable
+          style={styles.imagePressable}
+          onPress={() => onPress?.(product)}
+          accessibilityRole="button"
+          accessibilityLabel={`View ${product.name}`}
+        >
+          <Image
+            source={{ uri: product.images?.[0] || 'https://via.placeholder.com/200' }}
+            style={styles.image}
+            resizeMode="cover"
+          />
+        </Pressable>
 
         {/* Favorite Button */}
         <Pressable style={styles.favoriteButton} onPress={handleFavorite}>
@@ -67,9 +72,11 @@ export function ProductCard({ product, onPress, onAddToCart, variant = 'grid' }:
 
       {/* Info Container */}
       <View style={styles.infoContainer}>
-        <Text style={styles.name} numberOfLines={2}>
-          {product.name}
-        </Text>
+        <Pressable onPress={() => onPress?.(product)} accessibilityRole="button">
+          <Text style={styles.name} numberOfLines={2}>
+            {product.name}
+          </Text>
+        </Pressable>
 
         {/* Rating */}
         <View style={styles.ratingContainer}>
@@ -101,45 +108,50 @@ export function ProductCard({ product, onPress, onAddToCart, variant = 'grid' }:
         {/* Add to Cart Button */}
          {variant === 'featured' && (
            <Pressable
-             style={[styles.addButton, !product.inventory && styles.disabledButton]}
+             style={[styles.addButton, (!product.inventory || !onAddToCart) && styles.disabledButton]}
              onPress={() => onAddToCart?.(product)}
-             disabled={product.inventory === 0}
+             disabled={product.inventory === 0 || !onAddToCart}
            >
             <MaterialCommunityIcons name="shopping-outline" size={18} color="#fff" />
-            <Text style={styles.addButtonText}>Add</Text>
+            <Text style={styles.addButtonText}>Add to cart</Text>
           </Pressable>
         )}
       </View>
-    </Pressable>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flex: 0,
+    width: 170,
     backgroundColor: '#fff',
-    borderRadius: 8,
+    borderRadius: 16,
     overflow: 'hidden',
-    marginHorizontal: 4,
+    marginHorizontal: 0,
     marginVertical: 8,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
   },
   featuredContainer: {
-    marginHorizontal: 0,
+    width: 172,
   },
   imageContainer: {
-    height: 200,
+    height: 150,
     backgroundColor: '#f5f5f5',
     position: 'relative',
   },
   featuredImage: {
-    height: 250,
+    height: 150,
   },
   image: {
+    width: '100%',
+    height: '100%',
+  },
+  imagePressable: {
     width: '100%',
     height: '100%',
   },
@@ -169,27 +181,27 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   name: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
-    color: '#2c3e50',
-    marginBottom: 8,
-    height: 40,
+    color: Colors.text.primary,
+    marginBottom: 6,
+    height: 36,
   },
   ratingContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   rating: {
     marginLeft: 4,
     fontSize: 12,
     fontWeight: '600',
-    color: '#2c3e50',
+    color: Colors.text.secondary,
   },
   reviewCount: {
     marginLeft: 4,
     fontSize: 12,
-    color: '#7f8c8d',
+    color: Colors.text.tertiary,
   },
   priceContainer: {
     flexDirection: 'row',
@@ -199,30 +211,30 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#F36A1B',
+    color: Colors.primary,
   },
   originalPrice: {
     fontSize: 12,
-    color: '#95a5a6',
+    color: Colors.text.muted,
     textDecorationLine: 'line-through',
     marginLeft: 6,
   },
   stockStatus: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '500',
     marginBottom: 8,
   },
   addButton: {
-    backgroundColor: '#F36A1B',
+    backgroundColor: Colors.primary,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 4,
+    paddingVertical: 9,
+    borderRadius: 10,
     marginTop: 8,
   },
   disabledButton: {
-    backgroundColor: '#95a5a6',
+    backgroundColor: Colors.text.muted,
     opacity: 0.6,
   },
   addButtonText: {
