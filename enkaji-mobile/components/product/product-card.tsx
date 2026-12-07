@@ -1,5 +1,5 @@
 import React, { memo } from 'react'
-import { TouchableOpacity, Image, View, Text, StyleSheet } from 'react-native'
+import { View, Text, Image, Pressable, StyleSheet, Dimensions, TouchableOpacity } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Feather } from '@expo/vector-icons'
 import { Colors, PLACEHOLDER_IMAGE } from '@/lib/theme'
@@ -10,6 +10,15 @@ interface ProductCardProps {
   index?: number
 }
 
+// Get screen dimensions for responsive layout
+const { width: SCREEN_WIDTH } = Dimensions.get('window')
+
+// Calculate optimal card width based on screen width
+// Small phones: 2 columns, medium/large: adjust accordingly
+const CARD_WIDTH = SCREEN_WIDTH < 400 ? SCREEN_WIDTH * 0.47 : SCREEN_WIDTH * 0.47
+const CARD_PADDING = 10
+const IMAGE_HEIGHT = SCREEN_WIDTH < 400 ? 150 : 170
+
 export const ProductCard = memo(function ProductCard({ item, index = 0 }: ProductCardProps) {
   const router = useRouter()
   const discount = item.comparePrice && item.comparePrice > item.price
@@ -18,14 +27,14 @@ export const ProductCard = memo(function ProductCard({ item, index = 0 }: Produc
 
   return (
     <TouchableOpacity
-      style={styles.productCard}
+      style={[styles.productCard, { width: CARD_WIDTH }]}
       onPress={() => router.push(`/product/${item.id}`)}
       activeOpacity={0.9}
       delayPressIn={50}
     >
       <View style={styles.imageWrapper}>
-        <ProductImage 
-          uri={item.images?.[0] || PLACEHOLDER_IMAGE} 
+        <ProductImage
+          uri={item.images?.[0] || PLACEHOLDER_IMAGE}
           index={index}
         />
         {discount > 0 && (
@@ -77,7 +86,6 @@ function ProductImage({ uri, index }: { uri: string; index: number }) {
 
 const styles = StyleSheet.create({
   productCard: {
-    width: '48.5%',
     backgroundColor: Colors.background,
     borderRadius: 16,
     marginBottom: 12,
@@ -93,7 +101,7 @@ const styles = StyleSheet.create({
   },
   imageContainer: {
     width: '100%',
-    height: 160,
+    height: IMAGE_HEIGHT,
     backgroundColor: Colors.backgroundLight,
   },
   productImage: {

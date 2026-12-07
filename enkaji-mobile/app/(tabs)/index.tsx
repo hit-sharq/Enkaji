@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Dimensions } from 'react-native'
 import {
   View,
   Text,
@@ -18,6 +19,8 @@ import { useAuthStore, useProductsStore, useCartStore } from '@/lib/store'
 import { Product, Category, ServiceLite } from '@/types'
 import api from '@/lib/api'
 import { Colors, PLACEHOLDER_IMAGE } from '@/lib/theme'
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window')
 import { ProductCard } from '@/components/ProductCard'
 
 export default function HomeScreen() {
@@ -555,7 +558,7 @@ const styles = StyleSheet.create({
   },
   // Category Card
   categoryCard: {
-    width: 110,
+    width: SCREEN_WIDTH < 400 ? 100 : 110,
     height: 90,
     borderRadius: 14,
     overflow: 'hidden',
