@@ -1,17 +1,16 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import Link from "next/link"
-import { useCart } from "@/components/providers/cart-provider"
-import { calculateOrderTotals } from "@/hooks/use-order-totals"
-import { formatDualCurrency } from "@/lib/currency"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
-import { ShieldCheck, CreditCard, Smartphone, Truck, Shield } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
+import { useRouter } from "next/navigation"
+import { useCart } from "@/components/providers/cart-provider"
+import { calculateOrderTotals } from "@/hooks/use-order-totals"
+import { formatDualCurrency } from "@/lib/currency"
+import { ShieldCheck } from "lucide-react"
 import { csrfFetch } from "@/lib/csrf-client"
 
 interface CheckoutFormProps {
@@ -29,6 +28,7 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
   const [shippingState, setShippingState] = useState("")
   const [shippingAddressLine, setShippingAddressLine] = useState("")
   const [shippingZipCode, setShippingZipCode] = useState("")
+  const [searchQuery, setSearchQuery] = useState("")
   const { toast } = useToast()
   const router = useRouter()
 
@@ -42,31 +42,12 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
     insuranceEnabled,
   })
 
-  const handleCountryChange = (value: string) => {
-    setShippingCountry(value)
-    notifyDestinationChange(value, shippingCity, shippingState)
-  }
-
-  const handleCityChange = (value: string) => {
-    setShippingCity(value)
-    notifyDestinationChange(shippingCountry, value, shippingState)
-  }
-
-  const handleStateChange = (value: string) => {
-    setShippingState(value)
-    notifyDestinationChange(shippingCountry, shippingCity, value)
-  }
-
-  const handleAddressChange = (value: string) => {
-    setShippingAddressLine(value)
-  }
-
-  const handleZipChange = (value: string) => {
-    setShippingZipCode(value)
-  }
-
-  const notifyDestinationChange = (country: string, city: string, state: string) => {
-    onDestinationChange?.({ country, city, state })
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (searchQuery.trim()) {
+      router.push(`/shop?search=${encodeURIComponent(searchQuery.trim())}`)
+      setSearchQuery("")
+    }
   }
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -130,6 +111,26 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
     }
   }
 
+  const handleAddressChange = (value: string) => {
+    setShippingAddressLine(value)
+  }
+
+  const handleCityChange = (value: string) => {
+    setShippingCity(value)
+  }
+
+  const handleStateChange = (value: string) => {
+    setShippingState(value)
+  }
+
+  const handleZipChange = (value: string) => {
+    setShippingZipCode(value)
+  }
+
+  const handleCountryChange = (value: string) => {
+    setShippingCountry(value)
+  }
+
   if (state.loading) {
     return (
       <Card>
@@ -184,18 +185,18 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
               type="button"
               variant="outline"
               disabled={isLocating}
-              className="w-full"
               onClick={() => {
                 if (!navigator.geolocation) {
                   toast({
                     title: "Location Not Supported",
-                    description: "Your browser does not support geolocation.",
+                    description: "Your browser does not support geolocation. Please enter your address manually.",
                     variant: "destructive",
                   })
                   return
                 }
 
                 setIsLocating(true)
+                
                 navigator.geolocation.getCurrentPosition(
                   async (position) => {
                     try {
@@ -215,11 +216,11 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
                       const data: any = await response.json()
 
                       if (data.address) {
-                        const street = address.road || address.pedestrian || address.footway || address.living_street || ''
-                        const city = address.city || address.town || address.municipality || address.village || ''
-                        const state = address.state || address.county || address.province || ''
-                        const postcode = address.postcode || ''
-                        const country = address.country || 'Kenya'
+                        const addressLine1 = data.address.road || data.address.pedestrian || data.address.footway || data.address.living_street || ''
+                        const city = data.address.city || data.address.town || data.address.municipality || data.address.village || ''
+                        const state = data.address.state || data.address.county || data.address.province || ''
+                        const postcode = data.address.postcode || ''
+                        const country = data.address.country || 'Kenya'
 
                         setShippingAddressLine(addressLine1)
                         setShippingCity(city)
@@ -229,7 +230,11 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
                           setShippingCountry(country)
                         }
 
-                        notifyDestinationChange(country || shippingCountry, city, state)
+                        onDestinationChange?.({
+                          country: country || shippingCountry,
+                          city,
+                          state,
+                        })
 
                         toast({
                           title: "Location Set",
@@ -287,14 +292,13 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="city">City</Label>
               <Input
                 id="city"
                 name="city"
                 required
-                placeholder="e.g., Nairobi"
                 value={shippingCity}
                 onChange={(e) => handleCityChange(e.target.value)}
               />
@@ -339,15 +343,15 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
           <div className="mt-4 p-4 bg-card rounded-xl border border-border">
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Subtotal</span>
-              <span>{formatDualCurrency(subtotal)}</span>
+              <span className="text-sm font-semibold text-foreground">{formatDualCurrency(subtotal)}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">VAT (16%, included)</span>
-              <span>{formatDualCurrency(tax)}</span>
+              <span className="text-sm text-muted-foreground">{formatDualCurrency(tax)}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Shipping</span>
-              <span>{formatDualCurrency(shippingCost)}</span>
+              <span className="text-sm text-muted-foreground">{formatDualCurrency(shippingCost)}</span>
             </div>
             {discountAmount > 0 && (
               <div className="flex justify-between items-center text-enkaji-orange">
