@@ -9,7 +9,9 @@ import { ShippingOptions } from "@/components/checkout/shipping-options"
 import { PromoCode } from "@/components/checkout/promo-code"
 import { useRouter } from "next/navigation"
 import { calculateOrderTotals } from "@/hooks/use-order-totals"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import Image from "next/image"
 
 export default function CheckoutPage() {
   const { state } = useCart()
@@ -118,7 +120,7 @@ export default function CheckoutPage() {
                       <div key={item.id} className="flex flex-col items-start justify-between gap-2 p-4 border-b border-border/50 last:border-0">
                         <div className="flex items-center gap-4">
                           <div className="flex-shrink-0">
-                            <Image src={item.images?.[0] || "/placeholder.png"} alt={item.name} className="w-16 h-16 rounded-lg object-cover" />
+                            <Image src={item.image || "/placeholder.png"} alt={item.name} className="w-16 h-16 rounded-lg object-cover" />
                           </div>
                           <div className="flex-1">
                             <div className="flex items-start gap-1">
