@@ -56,9 +56,7 @@ export interface PaystackCallbackData {
   paid_at: string
   channel: string
   ip_address: string
-  log: number
   fees: number | null
-  fees_split: null
   metadata: any
   customer: {
     id: number

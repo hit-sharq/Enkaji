@@ -77,14 +77,14 @@ async function handleChargeSuccess(data: any) {
   if (checkoutSession) {
     // Create or update order
     const existingOrder = await prisma.order.findFirst({
-      where: { orderNumber: paymentReference }
+      where: { orderNumber: reference }
     })
 
     if (!existingOrder) {
       // Create new order from checkout session
       const order = await prisma.order.create({
         data: {
-          orderNumber: paymentReference,
+          orderNumber: reference,
           userId: checkoutSession.userId,
           subtotal: checkoutSession.subtotal,
           tax: checkoutSession.tax,
@@ -109,7 +109,7 @@ async function handleChargeSuccess(data: any) {
             data: { inventory: { decrement: quantity } }
           })
 
-          await tx.orderItem.create({
+          await prisma.orderItem.create({
             data: {
               orderId: order.id,
               productId,
@@ -169,7 +169,7 @@ async function handleChargeFailed(data: any) {
     await sendEmail(
       customerEmail,
       `Payment Failed — Order ${checkoutSession.paymentReference}`,
-      paymentCallbackEmail(customerName, checkoutSession.paymentReference, checkoutSession.total, 'failed', 'Paystack')
+      paymentCallbackEmail(customerName, checkoutSession.paymentReference!, Number(checkoutSession.total), 'failed', 'Paystack')
     )
 
     console.log(`[Paystack Webhook] Payment failed for checkout session ${checkoutSession.id}`)

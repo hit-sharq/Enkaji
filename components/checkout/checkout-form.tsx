@@ -194,12 +194,20 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
                 }
 
                 setIsLocating(true)
+                
+                // Use browser geolocation
                 navigator.geolocation.getCurrentPosition(
                   async (position) => {
                     try {
+                      setIsLoading(true)
                       const response = await fetch(
                         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${position.coords.latitude}&lon=${position.coords.longitude}&addressdetails=1`,
-                        { headers: { 'Accept-Language': 'en' } }
+                        {
+                          headers: {
+                            'Accept-Language': 'en',
+                            'User-Agent': 'EnkajiMarketplace/1.0 (contact@enkaji.com)',
+                          },
+                        }
                       )
                       if (!response.ok) {
                         throw new Error(`Geocoding failed: ${response.status}`)
@@ -240,19 +248,21 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
                           description: data.display_name || "Location details not available",
                         })
                       }
-                    } catch (err) {
+                    } catch (err: any) {
                       console.error('Geocoding error:', err)
                       toast({
                         title: "Location Error",
-                        description: "Could not reverse geocode location. Please enter manually.",
+                        description: err.message || "Could not reverse geocode location. Please enter manually.",
                         variant: "destructive",
                       })
                     } finally {
                       setIsLocating(false)
+                      setIsLoading(false)
                     }
                   },
                   (err) => {
                     setIsLocating(false)
+                    setIsLoading(false)
                     let message = "Please enable location access in your browser settings."
                     if (err.code === 1) message = "Location permission was denied. Please enable it in your browser settings."
                     if (err.code === 2) message = "Location unavailable. Please check your device settings."
@@ -263,7 +273,11 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
                       variant: "destructive",
                     })
                   },
-                  { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+                  {
+                    enableHighAccuracy: false,
+                    timeout: 10000,
+                    maximumAge: 60000,
+                  }
                 )
               }}
                className="w-full"
