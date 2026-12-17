@@ -71,9 +71,9 @@ export async function POST(request: Request) {
     }
 
     const shippingCost = shippingOption.price
-    const taxRate = 0.16 // 16% VAT
-    const taxAmount = lineSubtotal * taxRate
-    const grandTotal = lineSubtotal + taxAmount + shippingCost
+    // Tax is already included in product prices - don't add on top
+    const taxAmount = 0 // Tax already included in product prices
+    const grandTotal = lineSubtotal + shippingCost
 
     // Generate unique payment reference
     const paymentReference = `PAY-${Date.now()}-${Math.floor(Math.random() * 10000)}`
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     const paystackOrder = {
       email: user.email,
       amount: Math.round(grandTotal * 100), // Amount in kobo
-      currency: "NGN", // Paystack uses NGN primarily, but we use KES for display
+      currency: "KES", // Paystack account uses Kenyan Shilling
       reference: paymentReference,
       callback_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/paystack/webhook`,
       metadata: {
