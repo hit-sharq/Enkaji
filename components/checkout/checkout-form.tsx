@@ -96,7 +96,7 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
       })),
       shippingAddress,
       selectedShippingOption: null,
-      paymentMethod: "PESAPAL",
+      paymentMethod: "PAYSTACK",
     }
 
     try {
@@ -267,13 +267,13 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
                 )
               }}
                className="w-full"
-             >
-               {isLocating ? "Getting Location..." : "Use Current Location"}
-             </Button>
-           </div>
+            >
+              {isLocating ? "Getting Location..." : "Use Current Location"}
+            </Button>
+          </div>
 
-           <div className="space-y-2">
-             <Label htmlFor="address">Street Address</Label>
+          <div className="space-y-2">
+            <Label htmlFor="address">Street Address</Label>
             <Input
               id="address"
               name="address"
@@ -370,22 +370,25 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
       {/* Payment Method */}
       <Card className="rounded-2xl border border-border shadow-card">
         <CardHeader>
-          <CardTitle className="font-display font-semibold text-foreground">Payment Method</CardTitle>
+          <CardTitle className="flex items-center gap-2 font-display font-semibold">
+            <ShieldCheck className="w-5 h-5 text-enkaji-orange" />
+            Payment Method
+          </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="bg-card p-4 rounded-xl border border-border">
-            <div className="flex items-center gap-2 mb-2">
+        <CardContent className="space-y-4">
+          <div className="bg-card border border-border rounded-xl p-4">
+            <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-enkaji-orange" />
-              <span className="font-medium">Pesapal</span>
+              <span className="font-medium">Paystack</span>
             </div>
             <p className="text-sm text-muted-foreground mb-2">
-              Pay securely with Pesapal - supports multiple payment methods:
+              Pay securely with Paystack - supports multiple payment methods:
             </p>
             <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1">
-              <li>Credit/Debit Cards (Visa, Mastercard)</li>
-              <li>M-Pesa mobile money</li>
-              <li>Airtel Money</li>
-              <li>Bank Transfer (Equity, KCB)</li>
+              <li>Credit/Debit Cards (Visa, Mastercard, Verve)</li>
+              <li>Mobile Money (M-Pesa, Airtel Money, MTN Mobile Money)</li>
+              <li>Bank Transfer</li>
+              <li>USSD</li>
             </ul>
           </div>
         </CardContent>
@@ -402,4 +405,3 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
     </form>
   )
 }
-
