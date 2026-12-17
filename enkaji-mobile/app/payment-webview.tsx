@@ -53,9 +53,9 @@ export default function PaymentWebViewScreen() {
         return
       }
 
-      // Skip the initial Pesapal callback redirect - payment page will load after this
-      // Pesapal sometimes redirects to callback before showing payment iframe
-      if (path.startsWith('/api/pesapal/callback') && !searchParams.get('OrderTrackingId')) {
+      // Skip the initial Paystack callback redirect - payment page will load after this
+      // Paystack sometimes redirects to callback before showing payment iframe
+      if (path.startsWith('/api/paystack/webhook') && !searchParams.get('reference')) {
         return
       }
 

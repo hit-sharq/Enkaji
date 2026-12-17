@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { getCurrentUser } from "@/lib/auth"
-import { pesapalService } from "@/lib/pesapal"
+import { paystackService } from "@/lib/paystack"
 import { detectShippingZone, getShippingOptions } from "@/lib/shipping-enhanced"
 import { appConfig } from "@/lib/app-config"
 import type { ShippingOption } from "@/types/shipping"
 
 // This endpoint initiates payment WITHOUT creating an order
-// Order will only be created after successful payment via IPN callback
+// Order will only be created after successful payment via webhook callback
 export async function POST(request: Request) {
   try {
     const user = await getCurrentUser()
@@ -75,40 +75,38 @@ export async function POST(request: Request) {
     const taxAmount = lineSubtotal * taxRate
     const grandTotal = lineSubtotal + taxAmount + shippingCost
 
-    // Generate unique payment reference (will be used as merchant reference)
+    // Generate unique payment reference
     const paymentReference = `PAY-${Date.now()}-${Math.floor(Math.random() * 10000)}`
 
     console.log(`Shipping calc: zone=${zone.id}, weight=${totalWeight.toFixed(1)}kg, cost=KES${shippingCost}, total=KES${grandTotal}`)
 
-    // Format amount as string with 2 decimal places (Pesapal V3 requirement)
-    const pesapalOrder = {
-      id: paymentReference,
-      currency: "KES",
-      amount: grandTotal.toFixed(2),
-      description: `Order payment for ${items.length} item(s) — ${appConfig.APP_NAME}`,
-      callback_url: process.env.PESAPAL_CALLBACK_URL || `${appConfig.APP_URL}/api/pesapal/callback`,
-      notification_id: process.env.PESAPAL_IPN_ID, // Your IPN ID
-      billing_address: {
-        email_address: user.email,
-        phone_number: shippingAddress?.phone || user.phone || '',
-        country_code: "KE",
-        first_name: user.firstName || 'Customer',
-        middle_name: '',
-        last_name: user.lastName || 'Customer',
-        line_1: shippingAddress?.address || shippingAddress?.line_1 || 'Nairobi',
-        line_2: shippingAddress?.address2 || shippingAddress?.line_2 || '',
-        city: shippingAddress?.city || 'Nairobi',
-        state: shippingAddress?.state || 'Nairobi',
-        postal_code: shippingAddress?.postalCode || shippingAddress?.zip_code || '00100',
-        zip_code: shippingAddress?.zipCode || shippingAddress?.postalCode || '00100'
-      }
+    // Initialize Paystack transaction
+    const paystackOrder = {
+      email: user.email,
+      amount: Math.round(grandTotal * 100), // Amount in kobo
+      currency: "NGN", // Paystack uses NGN primarily, but we use KES for display
+      reference: paymentReference,
+      callback_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/paystack/webhook`,
+      metadata: {
+        orderReference: paymentReference,
+        customerEmail: user.email,
+        customerName: `${user.firstName || 'Customer'} ${user.lastName || 'Customer'}`,
+        shippingAddress: shippingAddress,
+        currency: "KES",
+        shippingCost,
+        taxAmount,
+        lineSubtotal,
+        grandTotal,
+      },
     }
 
-    // Submit to Pesapal
-    const pesapalResponse = await pesapalService.submitOrder(pesapalOrder)
+    console.log(`Paystack order data:`, JSON.stringify(paystackOrder, null, 2))
 
-    if (!pesapalResponse.redirect_url) {
-      throw new Error("Failed to get payment redirect URL from Pesapal")
+    // Initialize Paystack transaction
+    const paystackResponse = await paystackService.initializeTransaction(paystackOrder)
+
+    if (!paystackResponse.data.authorization_url) {
+      throw new Error("Failed to get payment redirect URL from Paystack")
     }
 
     // Store checkout data in database for later retrieval after payment
@@ -133,7 +131,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       paymentReference,
-      redirectUrl: pesapalResponse.redirect_url,
+      redirectUrl: paystackResponse.data.authorization_url,
+      accessCode: paystackResponse.data.access_code,
       checkoutSessionId: checkoutSession.id,
       subtotal: lineSubtotal,
       tax: taxAmount,
