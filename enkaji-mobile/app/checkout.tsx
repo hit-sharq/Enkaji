@@ -480,10 +480,10 @@ export default function CheckoutScreen() {
               <View style={[styles.paymentIconContainer, styles.paymentIconContainerActive]}>
                 <Feather name="smartphone" size={22} color={Colors.text.white} />
               </View>
-              <View style={styles.paymentOptionText}>
-                <Text style={styles.paymentOptionTitle}>M-Pesa / Card</Text>
-                <Text style={styles.paymentOptionDesc}>Pay securely via Pesapal</Text>
-              </View>
+                <View style={styles.paymentOptionText}>
+                  <Text style={styles.paymentOptionTitle}>Paystack</Text>
+                  <Text style={styles.paymentOptionDesc}>Pay securely via Paystack</Text>
+                </View>
             </View>
             <View style={[styles.radio, styles.radioSelected]}>
               <View style={styles.radioInner} />
@@ -493,7 +493,7 @@ export default function CheckoutScreen() {
           <View style={styles.paymentInfoBox}>
             <Feather name="info" size={16} color={Colors.primary} />
             <Text style={styles.paymentInfoText}>
-              You'll be redirected to Pesapal to complete your payment securely.
+              You'll be redirected to Paystack to complete your payment securely.
             </Text>
           </View>
         </View>

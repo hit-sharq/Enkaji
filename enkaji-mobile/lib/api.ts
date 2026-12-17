@@ -156,7 +156,7 @@ class ApiClient {
     return response.data
   }
 
-  // NEW: Initiate checkout payment (creates checkout session, returns Pesapal redirect)
+  // NEW: Initiate checkout payment via Paystack (creates checkout session, returns Paystack redirect)
   async initiateCheckoutPayment(data: {
     items: Array<{ productId: string; quantity: number; price: number }>
     shippingAddress: any
@@ -167,9 +167,15 @@ class ApiClient {
     return response.data
   }
 
-  // LEGACY: Direct Pesapal payment for existing orders
-  async initiatePesapalPayment(orderId: string) {
-    const response = await this.client.post('/api/pesapal/submit-order', {
+  // Verify Paystack payment status
+  async verifyPaystackPayment(reference: string) {
+    const response = await this.client.get(`/api/paystack/verify?reference=${reference}`)
+    return response.data
+  }
+
+  // LEGACY: Direct Paystack payment for existing orders
+  async initiatePaystackPayment(orderId: string) {
+    const response = await this.client.post('/api/paystack/initialize', {
       orderId,
       currency: 'KES',
     })
