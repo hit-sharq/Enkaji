@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+"use client"
 
+import { useState, useEffect } from "react"
 import {
   View,
   Text,
@@ -10,15 +11,14 @@ import {
   Alert,
   ActivityIndicator,
   StatusBar,
-} from 'react-native'
-import * as Location from 'expo-location'
-
-import { useRouter } from 'expo-router'
-import { Feather } from '@expo/vector-icons'
-import { useCartStore } from '@/lib/store'
-import { useAuth, useUser } from '@clerk/clerk-expo'
-import api from '@/lib/api'
-import { Colors } from '@/lib/theme'
+  Image,
+} from "react-native"
+import { useRouter, useLocalSearchParams } from "expo-router"
+import { Feather } from "@expo/vector-icons"
+import { useCartStore } from "@/lib/store"
+import { useAuth, useUser } from "@clerk/clerk-expo"
+import api from "@/lib/api"
+import { Colors } from "@/lib/theme"
 
 export default function CheckoutScreen() {
   const router = useRouter()
@@ -27,19 +27,19 @@ export default function CheckoutScreen() {
   const { items, totalItems, totalPrice, totalWeight, clearCart } = useCartStore()
 
   const [isProcessing, setIsProcessing] = useState(false)
-  const [paymentMethod, setPaymentMethod] = useState('PESAPAL')
+  const [paymentMethod, setPaymentMethod] = useState("PAYSTACK")
   const [shippingCost, setShippingCost] = useState(0)
   const [shippingLoading, setShippingLoading] = useState(false)
   const [shippingAddress, setShippingAddress] = useState({
-    firstName: '',
-    lastName: '',
-    address1: '',
-    address2: '',
-    city: '',
-    state: '',
-    postalCode: '',
-    phone: '',
-    country: 'Kenya',
+    firstName: "",
+    lastName: "",
+    address1: "",
+    address2: "",
+    city: "",
+    state: "",
+    postalCode: "",
+    phone: "",
+    country: "Kenya",
   })
 
   useEffect(() => {
@@ -48,22 +48,22 @@ export default function CheckoutScreen() {
         await api.checkAuth()
       } catch {
         Alert.alert(
-          'Session Expired',
-          'Please sign in again to continue.',
+          "Session Expired",
+          "Please sign in again to continue.",
           [
-            { text: 'Cancel', onPress: () => router.back() },
-            { text: 'Sign In', onPress: () => router.replace('/(auth)/sign-in') },
+            { text: "Cancel", onPress: () => router.back() },
+            { text: "Sign In", onPress: () => router.replace("/(auth)/sign-in") },
           ]
         )
       }
     }
     if (!isSignedIn) {
       Alert.alert(
-        'Sign In Required',
-        'Please sign in to place an order.',
+        "Sign In Required",
+        "Please sign in to place an order.",
         [
-          { text: 'Cancel', onPress: () => router.back() },
-          { text: 'Sign In', onPress: () => router.replace('/(auth)/sign-in') },
+          { text: "Cancel", onPress: () => router.back() },
+          { text: "Sign In", onPress: () => router.replace("/(auth)/sign-in") },
         ]
       )
     } else {
@@ -75,57 +75,12 @@ export default function CheckoutScreen() {
     if (clerkUser) {
       setShippingAddress((prev) => ({
         ...prev,
-        firstName: prev.firstName || clerkUser.firstName || '',
-        lastName: prev.lastName || clerkUser.lastName || '',
-        phone: prev.phone || (clerkUser.phoneNumbers?.[0]?.phoneNumber ?? ''),
+        firstName: prev.firstName || clerkUser.firstName || "",
+        lastName: prev.lastName || clerkUser.lastName || "",
+        phone: prev.phone || (clerkUser.phoneNumbers?.[0]?.phoneNumber ?? ""),
       }))
     }
   }, [clerkUser])
-
-  // Fetch real shipping cost when address changes
-  useEffect(() => {
-    const fetchShipping = async () => {
-      if (!shippingAddress.city || !shippingAddress.country || items.length === 0) {
-        setShippingCost(0)
-        return
-      }
-      setShippingLoading(true)
-      try {
-         const response = await api.calculateShipping({
-           items: items.map((item) => ({
-             id: item.productId,
-             weight: item.product?.weight || 0.5,
-             quantity: item.quantity,
-             value: (item.product?.price || 0) * item.quantity,
-           })),
-           destination: {
-             country: shippingAddress.country,
-             city: shippingAddress.city,
-             state: shippingAddress.state,
-           },
-         })
-        // Backend returns {success, data} - check accordingly
-        const result = response as any
-        if (result?.success && result.data?.shipping?.options?.length > 0) {
-          const recommended = result.data.shipping.options.find((o: any) => o.isRecommended)
-          setShippingCost(recommended?.price || result.data.shipping.options[0].price)
-        } else {
-          // Fallback: flat rate shipping (no free shipping unless offer week)
-          setShippingCost(500)
-        }
-      } catch (error) {
-        console.error('Shipping calculation error:', error)
-        setShippingCost(500)
-      } finally {
-        setShippingLoading(false)
-      }
-    }
-    fetchShipping()
-  }, [shippingAddress.city, shippingAddress.country, shippingAddress.state, items, totalPrice])
-
-  // Tax is already included in the product price — extract VAT for display only
-  const tax = totalPrice - totalPrice / 1.16
-  const orderTotal = totalPrice + shippingCost
 
   const handlePlaceOrder = async () => {
     if (
@@ -135,90 +90,45 @@ export default function CheckoutScreen() {
       !shippingAddress.city ||
       !shippingAddress.phone
     ) {
-      Alert.alert('Error', 'Please fill in all required shipping details')
+      Alert.alert("Error", "Please fill in all required shipping details")
       return
     }
 
     if (items.length === 0) {
-      Alert.alert('Error', 'Your cart is empty')
+      Alert.alert("Error", "Your cart is empty")
       return
     }
 
     setIsProcessing(true)
     try {
-      const formattedShipping = {
-        firstName: shippingAddress.firstName,
-        lastName: shippingAddress.lastName,
-        address: shippingAddress.address1,
-        address2: shippingAddress.address2,
-        city: shippingAddress.city,
-        state: shippingAddress.state,
-        zipCode: shippingAddress.postalCode,
-        phone: shippingAddress.phone,
-        country: shippingAddress.country,
+      const checkoutData = {
+        items: items.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          price: item.product?.price || 0,
+        })),
+        shippingAddress: formattedShipping,
+        selectedShippingOption: null,
+        paymentMethod: "PAYSTACK",
       }
 
-      if (paymentMethod === 'PESAPAL') {
-        // NEW FLOW: initiate payment WITHOUT creating order
-        const checkoutData = {
-          items: items.map((item) => ({
-            productId: item.productId,
-            quantity: item.quantity,
-            price: item.product?.price || 0,
-          })),
-          shippingAddress: formattedShipping,
-          selectedShippingOption: null,
-          paymentMethod: 'PESAPAL',
-        }
+      const response = await api.initiateCheckoutPayment(checkoutData)
 
-        const response = await api.initiateCheckoutPayment(checkoutData)
-
-        // Backend returns {success, redirect_url, paymentReference, ...}
-        const result = response as any
-        if (result?.success && (result.redirectUrl || result.redirect_url)) {
-          clearCart()
-          router.replace({
-            pathname: '/payment-webview',
-            params: { url: result.redirectUrl || result.redirect_url, paymentReference: result.paymentReference },
-          })
-        } else {
-          throw new Error(result?.error || 'Failed to initiate payment')
-        }
-      } else {
-        // COD / other — create order directly
-        const orderData = {
-          items: items.map((item) => ({
-            productId: item.productId,
-            quantity: item.quantity,
-            price: item.product?.price || 0,
-          })),
-          shippingAddress: formattedShipping,
-          billingAddress: formattedShipping,
-          paymentMethod,
-          subtotal: totalPrice,
-          tax,
-          shipping: shippingCost,
-          total: orderTotal,
-        }
-
-        const order = await api.createOrder(orderData)
-
-        if (!order?.id) {
-          throw new Error('Failed to create order. Please try again.')
-        }
-
+      const result = response as any
+      if (result?.success && (result.redirectUrl || result.redirect_url)) {
         clearCart()
-        Alert.alert(
-          'Order Placed!',
-          `Your order has been placed.\n\nOrder #${order.orderNumber || order.id}`,
-          [{ text: 'View Orders', onPress: () => router.replace('/(tabs)/orders') }]
-        )
+        router.push({
+          pathname: "/payment-webview",
+          params: { url: result.redirectUrl || result.redirect_url, paymentReference: result.paymentReference },
+        })
+      } else {
+        throw new Error(result?.error || "Failed to initiate payment")
       }
     } catch (error: any) {
-      console.error('Order error:', error)
+      console.error("Order error:", error)
       const message =
-        error?.response?.data?.error || error.message || 'Failed to place order. Please try again.'
-      Alert.alert('Error', message)
+        error?.response?.data?.error || error.message || "Failed to place order. Please try again."
+      Alert.alert("Error", message)
     } finally {
       setIsProcessing(false)
     }
@@ -229,581 +139,228 @@ export default function CheckoutScreen() {
       <StatusBar barStyle="light-content" backgroundColor={Colors.primary} />
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <Feather name="arrow-left" size={24} color={Colors.text.white} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Checkout</Text>
-          <View style={styles.placeholder} />
-        </View>
-
-        {/* Progress Indicator */}
-        <View style={styles.progressContainer}>
-          <View style={styles.progressStep}>
-            <View style={[styles.progressCircle, styles.progressCircleActive]}>
-              <Feather name="check" size={14} color={Colors.primary} />
+        <View className="relative pb-4">
+          <View style={styles.headerBackground}>
+            <View className="absolute top-0 right-0 h-32 w-32 bg-secondary opacity-50 rounded-full blur-[100px]" />
+            <View className="absolute bottom-0 left-0 h-40 w-40 bg-secondary/20 rounded-full blur-[100px]" />
+            <View style={styles.headerContent}>
+              <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+                <Feather className="w-5 h-5 text-white" name="arrow-left" />
+              </TouchableOpacity>
+              <Text style={styles.headerTitle}>Checkout</Text>
+              <View style={styles.headerSpacer} />
             </View>
-            <Text style={[styles.progressText, styles.progressTextActive]}>Shipping</Text>
-          </View>
-          <View style={styles.progressLine}>
-            <View style={[styles.progressLineFill, styles.progressLineFillActive]} />
-          </View>
-          <View style={styles.progressStep}>
-            <View style={[styles.progressCircle, styles.progressCircleActive]}>
-              <Feather name="check" size={14} color={Colors.primary} />
-            </View>
-            <Text style={[styles.progressText, styles.progressTextActive]}>Payment</Text>
-          </View>
-          <View style={styles.progressLine}>
-            <View style={styles.progressLineFill} />
-          </View>
-          <View style={styles.progressStep}>
-            <View style={styles.progressCircle}>
-              <Feather name="circle" size={10} color="rgba(255,255,255,0.6)" />
-            </View>
-            <Text style={styles.progressText}>Confirm</Text>
-          </View>
-        </View>
-
-        {/* Shipping Address */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Feather name="map-pin" size={20} color={Colors.primary} />
-            <Text style={styles.sectionTitle}>Shipping Address</Text>
-          </View>
-
-          <View style={styles.row}>
-            <View style={styles.halfInput}>
-              <Text style={styles.label}>First Name *</Text>
-              <TextInput
-                style={styles.input}
-                value={shippingAddress.firstName}
-                onChangeText={(text) =>
-                  setShippingAddress({ ...shippingAddress, firstName: text })
-                }
-                placeholder="joshua"
-                placeholderTextColor={Colors.text.muted}
-              />
-            </View>
-            <View style={styles.halfInput}>
-              <Text style={styles.label}>Last Name *</Text>
-              <TextInput
-                style={styles.input}
-                value={shippingAddress.lastName}
-                onChangeText={(text) =>
-                  setShippingAddress({ ...shippingAddress, lastName: text })
-                }
-                placeholder="johnson"
-                placeholderTextColor={Colors.text.muted}
-              />
-            </View>
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Address *</Text>
-            <TextInput
-              style={styles.input}
-              value={shippingAddress.address1}
-              onChangeText={(text) =>
-                setShippingAddress({ ...shippingAddress, address1: text })
-              }
-              placeholder="Street address"
-              placeholderTextColor={Colors.text.muted}
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Apartment, suite, etc. (optional)</Text>
-            <TextInput
-              style={styles.input}
-              value={shippingAddress.address2}
-              onChangeText={(text) =>
-                setShippingAddress({ ...shippingAddress, address2: text })
-              }
-              placeholder="Apt 4B"
-              placeholderTextColor={Colors.text.muted}
-            />
-          </View>
-
-          <View style={styles.row}>
-            <View style={styles.halfInput}>
-              <Text style={styles.label}>City *</Text>
-              <TextInput
-                style={styles.input}
-                value={shippingAddress.city}
-                onChangeText={(text) =>
-                  setShippingAddress({ ...shippingAddress, city: text })
-                }
-                placeholder="Nairobi"
-                placeholderTextColor={Colors.text.muted}
-              />
-            </View>
-            <View style={styles.halfInput}>
-              <Text style={styles.label}>County</Text>
-              <TextInput
-                style={styles.input}
-                value={shippingAddress.state}
-                onChangeText={(text) =>
-                  setShippingAddress({ ...shippingAddress, state: text })
-                }
-                placeholder="Nairobi"
-                placeholderTextColor={Colors.text.muted}
-              />
-            </View>
-          </View>
-
-
-          <TouchableOpacity
-            style={[styles.locationButton]}
-            onPress={async () => {
-              try {
-                // Request permission
-                const { status } = await Location.requestForegroundPermissionsAsync()
-                if (status !== 'granted') {
-                  Alert.alert('Location Permission', 'Location access is needed to auto-fill your address')
-                  return
-                }
-
-                // Get current position with timeout and lower accuracy for better success
-                const { coords } = await Location.getCurrentPositionAsync({
-                  accuracy: Location.Accuracy.Balanced,
-                })
-
-                // Reverse geocode
-                const response = await fetch(
-                  `https://nominatim.openstreetmap.org/reverse?format=json&lat=${coords.latitude}&lon=${coords.longitude}&addressdetails=1`,
-                  {
-                    headers: {
-                      'User-Agent': 'EnkajiTrade Mobile App'
-                    }
-                  }
-                )
-                
-                if (!response.ok) {
-                  throw new Error(`Geocoding failed: ${response.status}`)
-                }
-                
-                const data: any = await response.json()
-
-                  if (data.address) {
-                    const addr = data.address
-
-                    // Extract street address
-                    const street = addr.road || addr.pedestrian || addr.footway || addr.living_street || ''
-                    const addressLine1 = street || data.display_name?.split(',')[0] || ''
-
-                    // Extract city/town
-                    const city = addr.city || addr.town || addr.municipality || addr.village || ''
-
-                    // Extract county/state
-                    const state = addr.county || addr.state || addr.province || ''
-
-                    // Extract postal code
-                    const postalCode = addr.postcode || ''
-
-                    // Extract country
-                    const country = addr.country || 'Kenya'
-
-                    // Update state with all fields
-                    setShippingAddress({
-                      ...shippingAddress,
-                      address1: addressLine1,
-                      city,
-                      state,
-                      postalCode,
-                      country,
-                    })
-
-                    Alert.alert('Success', 'Address auto-filled from your current location')
-                } else {
-                  Alert.alert('Location Found', data.display_name || 'Address details not available')
-                }
-              } catch (error: any) {
-                console.error('Location error:', error)
-                let errorMessage = 'Could not get current location. Please try again.'
-                
-                if (error.message?.includes('Network')) {
-                  errorMessage = 'No internet connection. Please check your network settings.'
-                } else if (error.message?.includes('timeout')) {
-                  errorMessage = 'Location request timed out. Please check that GPS is enabled.'
-                } else if (error.message?.includes('denied')) {
-                  errorMessage = 'Location permission was denied. Please enable it in settings.'
-                }
-                
-                Alert.alert('Error', errorMessage)
-              }
-            }}
-          >
-            <Feather name="map-pin" size={20} color={Colors.primary} />
-            <Text style={styles.locationButtonText}>Use Current Location</Text>
-          </TouchableOpacity>
-          <View style={styles.row}>
-            <View style={styles.halfInput}>
-              <Text style={styles.label}>Postal Code</Text>
-              <TextInput
-                style={styles.input}
-                value={shippingAddress.postalCode}
-                onChangeText={(text) =>
-                  setShippingAddress({ ...shippingAddress, postalCode: text })
-                }
-                placeholder="00100"
-                placeholderTextColor={Colors.text.muted}
-                keyboardType="numeric"
-              />
-            </View>
-            <View style={styles.halfInput}>
-              <Text style={styles.label}>Phone *</Text>
-              <TextInput
-                style={styles.input}
-                value={shippingAddress.phone}
-                onChangeText={(text) =>
-                  setShippingAddress({ ...shippingAddress, phone: text })
-                }
-                placeholder="0700000000"
-                placeholderTextColor={Colors.text.muted}
-                keyboardType="phone-pad"
-              />
-            </View>
-          </View>
-        </View>
-
-
-        {/* Payment Method */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Feather name="credit-card" size={20} color={Colors.primary} />
-            <Text style={styles.sectionTitle}>Payment Method</Text>
-          </View>
-
-          <View style={[styles.paymentOption, styles.paymentOptionSelected]}>
-            <View style={styles.paymentOptionLeft}>
-              <View style={[styles.paymentIconContainer, styles.paymentIconContainerActive]}>
-                <Feather name="smartphone" size={22} color={Colors.text.white} />
-              </View>
-                <View style={styles.paymentOptionText}>
-                  <Text style={styles.paymentOptionTitle}>Paystack</Text>
-                  <Text style={styles.paymentOptionDesc}>Pay securely via Paystack</Text>
-                </View>
-            </View>
-            <View style={[styles.radio, styles.radioSelected]}>
-              <View style={styles.radioInner} />
-            </View>
-          </View>
-
-          <View style={styles.paymentInfoBox}>
-            <Feather name="info" size={16} color={Colors.primary} />
-            <Text style={styles.paymentInfoText}>
-              You'll be redirected to Paystack to complete your payment securely.
-            </Text>
           </View>
         </View>
 
         {/* Order Summary */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Feather name="shopping-bag" size={20} color={Colors.primary} />
-            <Text style={styles.sectionTitle}>Order Summary</Text>
+        <View style={styles.summarySection}>
+          <View style={styles.summaryHeader}>
+            <Feather name="shopping-bag" size={18} color={Colors.primary} />
+            <Text style={styles.summaryTitle}>Order Summary</Text>
           </View>
-
-          {items.map((item) => (
-            <View key={item.id} style={styles.summaryItem}>
-              <Text style={styles.summaryItemName} numberOfLines={1}>
-                {item.product?.name || 'Product'} x{item.quantity}
-              </Text>
-              <Text style={styles.summaryItemPrice}>
-                KES {((item.product?.price || 0) * item.quantity).toLocaleString()}
-              </Text>
-            </View>
-          ))}
-
-          <View style={styles.divider} />
+          <View style={styles.summaryItems}>
+            {items.map((item) => (
+              <View key={item.id} style={styles.summaryItem}>
+                <View style={styles.summaryItemImage}>
+                  <Image
+                    src={item.product?.images?.[0] || PLACEHOLDER_IMAGE}
+                    style={styles.summaryImage}
+                  />
+                </View>
+                <View style={styles.summaryItemInfo}>
+                  <Text style={styles.summaryItemName}>
+                    {item.product?.name || "Product"}
+                    {item.quantity > 1 && ` ×${item.quantity}`}
+                  </Text>
+                  <Text style={styles.summaryItemPrice}>
+                    KES {(item.product?.price || 0) * item.quantity}
+                  </Text>
+                </View>
+              </View>
+            )}
+          </div>
 
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Subtotal</Text>
+            <Text style={styles.summaryLabel}>Subtotal</span>
             <Text style={styles.summaryValue}>KES {totalPrice.toLocaleString()}</Text>
           </View>
+          {shippingCost > 0 && (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Shipping</span>
+              <Text style={styles.summaryValue}>KES {shippingCost.toLocaleString()}</Text>
+            </View>
+          )}
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Shipping</Text>
-            {shippingLoading ? (
-              <ActivityIndicator size="small" color={Colors.primary} />
-            ) : (
-              <Text style={styles.summaryValue}>
-                {`KES ${shippingCost.toLocaleString()}`}
-              </Text>
-            )}
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>VAT (16%, included in price)</Text>
-            <Text style={styles.summaryValue}>KES {tax.toLocaleString()}</Text>
+            <Text style={styles.summaryLabel}>VAT (16%, included)</span>
+            <Text style={styles.summaryValue}>Included</span>
           </View>
           <View style={[styles.summaryRow, styles.totalRow]}>
-            <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalValue}>KES {orderTotal.toLocaleString()}</Text>
+            <Text style={styles.totalLabel}>Total</span>
+            <Text style={styles.totalValue}>KES {orderTotal.toLocaleString()}</span>
           </View>
         </View>
 
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            By placing this order, you agree to our Terms of Service
-          </Text>
+        {/* Shipping Address */}
+        <View style={styles.addressSection}>
+          <View style={styles.sectionHeader}>
+            <Feather name="map-pin" size={18} color={Colors.primary} />
+            <Text style={styles.sectionTitle}>Delivery Address</Text>
+          </View>
+          <View style={styles.addressItem}>
+            <View style={styles.addressInfo}>
+              <Text style={styles.addressName}>
+                {shippingAddress.firstName} {shippingAddress.lastName}
+              </Text>
+              <Text style={styles.addressText}>{shippingAddress.address1}</Text>
+              <Text style={styles.addressText}>
+                {shippingAddress.city}, {shippingAddress.state} {shippingAddress.postalCode}
+              </Text>
+              <Text style={styles.addressText}>{shippingAddress.country}</span>
+            </View>
+            <TouchableOpacity style={styles.addressEdit} onPress={() => router.push("/address")}>
+              <Feather name="edit-2" size={16} color={Colors.text.secondary} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Payment Method */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Feather name="credit-card" size={20} color={Colors.primary} />
+              <Text style={styles.sectionTitle}>Payment Method</Text>
+            </View>
+            <View style={styles.paymentOption}>
+              <View style={styles.paymentIconContainer}>
+                <CreditCard className="w-5 h-5 text-white" />
+              </View>
+              <View style={styles.paymentMethodText}>
+                <Text style={styles.paymentMethodTitle}>Paystack</span>
+                <Text style={styles.paymentMethodDesc}>
+                  Credit/Debit Card, Mobile Money, USSD
+                </Text>
+              </View>
+              <View style={styles.paymentSelect}>
+                <Text style={styles.paymentMethodText}>Pay &gt;</Text>
+              </View>
+            </View>
+            <View style={styles.paymentInfo}>
+              <Feather name="shield" size={16} color={Colors.primary} />
+              <Text style={styles.paymentInfoText}>
+                Secure payment powered by Paystack
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Place Order Button */}
+        <View style={styles.bottomBar}>
+          <TouchableOpacity
+            style={[
+              styles.placeOrderButton,
+              isProcessing && styles.placeOrderButtonDisabled,
+            ]}
+            onPress={handlePlaceOrder}
+            disabled={isProcessing}
+          >
+            {isProcessing ? (
+              <ActivityIndicator size="small" color={Colors.text.white} />
+            ) : (
+              <>
+                <Feather name="lock" size={18} color={Colors.text.white} />
+                <Text style={styles.placeOrderButtonText}>Pay Now</span>
+              </>
+            )}
+          </TouchableOpacity>
         </View>
       </ScrollView>
-
-      {/* Place Order Button */}
-      <View style={styles.bottomBar}>
-        <View style={styles.totalContainer}>
-          <Text style={styles.bottomTotalLabel}>Total</Text>
-          <Text style={styles.bottomTotalValue}>KES {orderTotal.toLocaleString()}</Text>
-        </View>
-        <TouchableOpacity
-          style={[styles.placeOrderButton, isProcessing && styles.placeOrderButtonDisabled]}
-          onPress={handlePlaceOrder}
-          disabled={isProcessing}
-        >
-          {isProcessing ? (
-            <ActivityIndicator size="small" color={Colors.text.white} />
-          ) : (
-            <>
-              <Feather name="lock" size={18} color={Colors.text.white} />
-              <Text style={styles.placeOrderButtonText}>Place Order</Text>
-            </>
-          )}
-        </TouchableOpacity>
-      </View>
     </View>
   )
 }
-
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.backgroundSecondary,
   },
-  locationButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: Colors.background,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 14,
-  },
-  locationButtonText: {
-    color: Colors.primary,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-
   scrollView: {
     flex: 1,
   },
-  header: {
+  headerBackground: {
     backgroundColor: Colors.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 50,
-    paddingBottom: 20,
-    paddingHorizontal: 16,
+    paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0,
+    paddingBottom: 24,
+  },
+  headerContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   backButton: {
     padding: 8,
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: Colors.text.white,
-  },
-  placeholder: {
-    width: 40,
-  },
-  progressContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 20,
-    backgroundColor: Colors.primary,
-    paddingBottom: 24,
-  },
-  progressStep: {
-    alignItems: 'center',
-  },
-  progressCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  progressCircleActive: {
-    backgroundColor: Colors.text.white,
-  },
-  progressText: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.6)',
-    marginTop: 6,
-    fontWeight: '500',
-  },
-  progressTextActive: {
-    color: Colors.text.white,
-  },
-  progressLine: {
-    width: 40,
-    height: 2,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    marginHorizontal: 8,
-    marginBottom: 16,
-  },
-  progressLineFill: {
-    height: '100%',
-    backgroundColor: 'transparent',
-  },
-  progressLineFillActive: {
-    backgroundColor: Colors.text.white,
-  },
-  section: {
-    backgroundColor: Colors.background,
-    marginTop: 12,
-    marginHorizontal: 16,
-    padding: 16,
-    borderRadius: 16,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  sectionTitle: {
     fontSize: 18,
-    fontWeight: '700',
-    color: Colors.text.primary,
-    marginLeft: 10,
+    fontWeight: "600",
+    color: Colors.text.white,
   },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
+  headerSpacer: {
+    width: 32,
   },
-  halfInput: {
-    flex: 1,
-    marginBottom: 14,
+  summarySection: {
+    backgroundColor: Colors.background,
   },
-  inputGroup: {
-    marginBottom: 14,
+  summaryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 16,
   },
-  label: {
-    fontSize: 14,
-    color: Colors.text.secondary,
-    marginBottom: 8,
-    fontWeight: '500',
-  },
-  input: {
-    backgroundColor: Colors.backgroundSecondary,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: Colors.text.primary,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  paymentOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: Colors.border,
-    marginBottom: 10,
-  },
-  paymentOptionSelected: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.backgroundSecondary,
-  },
-  paymentOptionLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  paymentIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.backgroundSecondary,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  paymentIconContainerActive: {
-    backgroundColor: Colors.primary,
-  },
-  paymentOptionText: {
-    marginLeft: 12,
-  },
-  paymentOptionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.text.primary,
-  },
-  paymentOptionDesc: {
-    fontSize: 13,
-    color: Colors.text.tertiary,
-    marginTop: 2,
-  },
-  radio: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: Colors.border,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  radioSelected: {
-    borderColor: Colors.primary,
-  },
-  radioInner: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: Colors.primary,
+  summaryItems: {
+    padding: 16,
   },
   summaryItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingBottom: 12,
+    marginBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  summaryItemImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    backgroundColor: Colors.backgroundSecondary,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  summaryItemInfo: {
+    flex: 1,
+    marginLeft: 12,
   },
   summaryItemName: {
-    flex: 1,
     fontSize: 14,
-    color: Colors.text.secondary,
-    marginRight: 10,
+    fontWeight: "600",
+    color: Colors.text.primary,
+    lineHeight: 18,
   },
   summaryItemPrice: {
     fontSize: 14,
     color: Colors.text.primary,
-    fontWeight: '500',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: Colors.border,
-    marginVertical: 14,
+    fontWeight: "500",
   },
   summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 8,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  summaryRowTotal: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
   },
   summaryLabel: {
     fontSize: 15,
@@ -812,75 +369,132 @@ const styles = StyleSheet.create({
   summaryValue: {
     fontSize: 15,
     color: Colors.text.primary,
-    fontWeight: '500',
-  },
-  freeShipping: {
-    color: Colors.success,
-    fontWeight: '600',
+    fontWeight: "500",
   },
   totalRow: {
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
+    flexDirection: "row",
+    justifyContent: "space-between",
     paddingTop: 14,
     marginTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
   },
   totalLabel: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
     color: Colors.text.primary,
   },
   totalValue: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: "800",
     color: Colors.primary,
   },
-  footer: {
-    padding: 20,
-    alignItems: 'center',
-    marginBottom: 100,
+  addressSection: {
+    padding: 16,
   },
-  footerText: {
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: Colors.text.primary,
+  },
+  addressItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: 16,
+    backgroundColor: Colors.background,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  addressInfo: {
+    flex: 1,
+  },
+  addressName: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: Colors.text.primary,
+  },
+  addressText: {
+    fontSize: 13,
+    color: Colors.text.secondary,
+  },
+  addressEdit: {
+    padding: 8,
+  },
+  paymentOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: 16,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+  },
+  paymentIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.backgroundSecondary,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  paymentMethodText: {
+    flex: 1,
+  },
+  paymentMethodTitle: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: Colors.text.primary,
+  },
+  paymentMethodDesc: {
     fontSize: 12,
-    color: Colors.text.tertiary,
-    textAlign: 'center',
-    lineHeight: 18,
+    color: Colors.text.secondary,
+  },
+  paymentSelect: {
+    color: Colors.primary,
+    fontWeight: "600",
+    fontSize: 14,
+  },
+  paymentInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingTop: 12,
+  },
+  paymentInfoText: {
+    fontSize: 12,
+    color: Colors.text.secondary,
   },
   bottomBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     backgroundColor: Colors.background,
     paddingHorizontal: 16,
-    paddingVertical: 16,
-    paddingBottom: 30,
+    paddingBottom: 24,
+    paddingTop: 16,
     borderTopWidth: 1,
     borderTopColor: Colors.borderLight,
     shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.1,
-    shadowRadius: 12,
+    shadowRadius: 8,
     elevation: 8,
-  },
-  totalContainer: {
-    flex: 1,
-  },
-  bottomTotalLabel: {
-    fontSize: 14,
-    color: Colors.text.secondary,
-  },
-  bottomTotalValue: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: Colors.primary,
-    marginTop: 2,
   },
   placeOrderButton: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 32,
     paddingVertical: 16,
     borderRadius: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 4 },
@@ -894,21 +508,8 @@ const styles = StyleSheet.create({
   placeOrderButtonText: {
     color: Colors.text.white,
     fontSize: 17,
-    fontWeight: '700',
-  },
-  paymentInfoBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: Colors.backgroundSecondary,
-    padding: 12,
-    borderRadius: 8,
-    marginTop: 8,
-  },
-  paymentInfoText: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 13,
-    color: Colors.text.secondary,
-    lineHeight: 18,
+    fontWeight: "700",
   },
 })
+
+export default CheckoutScreen

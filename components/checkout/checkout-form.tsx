@@ -1,18 +1,17 @@
 "use client"
 
-import type React from "react"
-
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import Link from "next/link"
+import { useCart } from "@/components/providers/cart-provider"
+import { calculateOrderTotals } from "@/hooks/use-order-totals"
+import { formatDualCurrency } from "@/lib/currency"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useToast } from "@/hooks/use-toast"
-import { useRouter } from "next/navigation"
-import { useCart } from "@/components/providers/cart-provider"
-import { calculateOrderTotals } from "@/hooks/use-order-totals"
-import { formatDualCurrency } from "@/lib/currency"
-import { ShieldCheck } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
+import { ShieldCheck, CreditCard, Smartphone, Truck, Shield } from "lucide-react"
 import { csrfFetch } from "@/lib/csrf-client"
 
 interface CheckoutFormProps {
@@ -43,7 +42,6 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
     insuranceEnabled,
   })
 
-  // Handle destination changes
   const handleCountryChange = (value: string) => {
     setShippingCountry(value)
     notifyDestinationChange(value, shippingCity, shippingState)
@@ -154,7 +152,10 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
       {/* Shipping Information */}
       <Card className="rounded-2xl border border-border shadow-card">
         <CardHeader>
-          <CardTitle className="font-display font-semibold text-foreground">Shipping Information</CardTitle>
+          <CardTitle className="flex items-center gap-2 font-display font-semibold">
+            <ShieldCheck className="w-5 h-5 text-enkaji-orange" />
+            Shipping Information
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -183,19 +184,18 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
               type="button"
               variant="outline"
               disabled={isLocating}
+              className="w-full"
               onClick={() => {
                 if (!navigator.geolocation) {
                   toast({
                     title: "Location Not Supported",
-                    description: "Your browser does not support geolocation. Please enter your address manually.",
+                    description: "Your browser does not support geolocation.",
                     variant: "destructive",
                   })
                   return
                 }
 
                 setIsLocating(true)
-                
-                // Use browser geolocation
                 navigator.geolocation.getCurrentPosition(
                   async (position) => {
                     try {
@@ -205,27 +205,20 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
                         {
                           headers: {
                             'Accept-Language': 'en',
-                            'User-Agent': 'EnkajiMarketplace/1.0 (contact@enkaji.com)',
+                            'User-Agent': 'EnkajiMarketplace/1.0',
                           },
                         }
                       )
                       if (!response.ok) {
-                        throw new Error(`Geocoding failed: ${response.status}`)
+                        throw new Error(`Geocoding failed`)
                       }
                       const data: any = await response.json()
 
                       if (data.address) {
-                        const address = data.address
-
                         const street = address.road || address.pedestrian || address.footway || address.living_street || ''
-                        const addressLine1 = street || data.display_name?.split(',')[0] || ''
-
                         const city = address.city || address.town || address.municipality || address.village || ''
-
                         const state = address.state || address.county || address.province || ''
-
                         const postcode = address.postcode || ''
-
                         const country = address.country || 'Kenya'
 
                         setShippingAddressLine(addressLine1)
@@ -252,7 +245,7 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
                       console.error('Geocoding error:', err)
                       toast({
                         title: "Location Error",
-                        description: err.message || "Could not reverse geocode location. Please enter manually.",
+                        description: "Could not reverse geocode location. Please enter manually.",
                         variant: "destructive",
                       })
                     } finally {
@@ -264,20 +257,16 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
                     setIsLocating(false)
                     setIsLoading(false)
                     let message = "Please enable location access in your browser settings."
-                    if (err.code === 1) message = "Location permission was denied. Please enable it in your browser settings."
-                    if (err.code === 2) message = "Location unavailable. Please check your device settings."
-                    if (err.code === 3) message = "Location request timed out. Please try again."
+                    if (err.code === 1) message = "Location permission was denied."
+                    if (err.code === 2) message = "Location unavailable."
+                    if (err.code === 3) message = "Location request timed out."
                     toast({
                       title: "Location Error",
                       description: message,
                       variant: "destructive",
                     })
                   },
-                  {
-                    enableHighAccuracy: false,
-                    timeout: 10000,
-                    maximumAge: 60000,
-                  }
+                  { enableHighAccuracy: false, timeout: 10000 }
                 )
               }}
                className="w-full"
@@ -310,7 +299,6 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
                 onChange={(e) => handleCityChange(e.target.value)}
               />
             </div>
-
             <div className="space-y-2">
               <Label htmlFor="state">State/Province</Label>
               <Input
@@ -354,7 +342,7 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
               <span>{formatDualCurrency(subtotal)}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">VAT (16%, included in price)</span>
+              <span className="text-sm text-muted-foreground">VAT (16%, included)</span>
               <span>{formatDualCurrency(tax)}</span>
             </div>
             <div className="flex justify-between items-center">
@@ -396,11 +384,11 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
               <span className="font-medium">Paystack</span>
             </div>
             <p className="text-sm text-muted-foreground mb-2">
-              Pay securely with Paystack - supports multiple payment methods:
+              Pay securely with Paystack:
             </p>
             <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1">
               <li>Credit/Debit Cards (Visa, Mastercard, Verve)</li>
-              <li>Mobile Money (M-Pesa, Airtel Money, MTN Mobile Money)</li>
+              <li>Mobile Money (M-Pesa, Airtel Money, MTN)</li>
               <li>Bank Transfer</li>
               <li>USSD</li>
             </ul>
