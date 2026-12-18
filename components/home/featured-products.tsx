@@ -119,7 +119,7 @@ export function FeaturedProducts() {
         return (
           <Card
             key={product.id}
-            className="group overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated"
+            className="group overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-enkaji-orange/35 hover:shadow-elevated"
           >
             <div className="relative h-36 overflow-hidden bg-muted sm:h-48 lg:h-56">
               {image ? (
