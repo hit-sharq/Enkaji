@@ -80,11 +80,8 @@ export function HeroSection() {
   }, [])
 
   return (
-    <section className="relative isolate overflow-hidden border-b border-border bg-enkaji-cream/50">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-36 -top-32 h-[34rem] w-[34rem] rounded-full bg-enkaji-orange/10 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 left-[-10rem] h-[28rem] w-[28rem] rounded-full bg-enkaji-brown/10 blur-3xl" />
-
-      <div className="container relative z-10 mx-auto grid items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:min-h-[680px] lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-20">
+    <section className="relative isolate overflow-hidden border-b border-border bg-background">
+      <div className="container relative z-10 mx-auto grid items-center gap-10 py-12 sm:py-16 lg:min-h-[620px] lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:py-20">
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-enkaji-orange/25 bg-enkaji-orange/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-enkaji-brown dark:text-enkaji-orange">
             <ShieldCheck className="h-4 w-4 text-enkaji-orange" />
@@ -100,7 +97,7 @@ export function HeroSection() {
             Book local services, shop goods from registered sellers, or register your business to list surplus stock and seasonal produce.
           </p>
 
-          <form action="/shop" method="get" className="mt-8 flex max-w-xl flex-col gap-2 rounded-2xl border border-border bg-card p-2 shadow-lg sm:flex-row">
+          <form action="/shop" method="get" className="mt-8 flex max-w-xl flex-col gap-2 rounded-2xl border border-border/80 bg-card p-2 shadow-card sm:flex-row">
             <div className="relative min-w-0 flex-1">
               <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input

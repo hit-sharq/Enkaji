@@ -28,8 +28,7 @@ const sora = Sora({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  userScalable: true,
 }
 
 export const metadata: Metadata = {
@@ -50,8 +49,8 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider>
-      <html lang="en" suppressHydrationWarning className={`${inter.variable} ${sora.variable}`}>
-        <body className="antialiased">
+      <html lang="en" suppressHydrationWarning className={`${inter.variable} ${sora.variable} bg-background`}>
+        <body className="font-sans antialiased">
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             <CartProvider>
               <Header />

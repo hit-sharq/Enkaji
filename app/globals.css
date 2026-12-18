@@ -3,108 +3,112 @@
 @tailwind utilities;
 
 :root {
-  /* Modern light theme — clean, fresh, vibrant */
-  --background: 40 33% 98%;
-  --foreground: 24 10% 10%;
+  --background: 36 20% 98%;
+  --foreground: 24 18% 12%;
   --card: 0 0% 100%;
-  --card-foreground: 24 10% 10%;
+  --card-foreground: 24 18% 12%;
   --popover: 0 0% 100%;
-  --popover-foreground: 24 10% 10%;
-  --primary: 22 90% 53%;
+  --popover-foreground: 24 18% 12%;
+  --primary: 22 88% 43%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 40 20% 94%;
-  --secondary-foreground: 24 10% 18%;
-  --muted: 40 12% 93%;
-  --muted-foreground: 24 5% 42%;
-  --accent: 40 90% 52%;
-  --accent-foreground: 24 15% 12%;
+  --secondary: 35 18% 94%;
+  --secondary-foreground: 24 18% 16%;
+  --muted: 35 14% 94%;
+  --muted-foreground: 24 8% 43%;
+  --accent: 22 88% 43%;
+  --accent-foreground: 0 0% 100%;
   --destructive: 0 72% 45%;
   --destructive-foreground: 0 0% 100%;
-  --border: 30 10% 90%;
-  --input: 30 10% 90%;
-  --ring: 22 90% 53%;
-  --radius: 0.75rem;
-  --chart-1: 22 90% 53%;
-  --chart-2: 38 92% 50%;
-  --chart-3: 24 70% 45%;
-  --chart-4: 200 60% 45%;
-  --chart-5: 280 40% 50%;
+  --border: 30 12% 88%;
+  --input: 30 12% 88%;
+  --ring: 22 92% 51%;
+  --radius: 0.9rem;
+  --chart-1: 22 92% 51%;
+  --chart-2: 38 92% 55%;
+  --chart-3: 24 18% 24%;
+  --chart-4: 30 12% 62%;
+  --chart-5: 35 14% 82%;
 
-  /* Enkaji Brand Colors — modern, vibrant */
-  --enkaji-red: 10 70% 45%;
-  --enkaji-orange: 30 85% 50%;
-  --enkaji-brown: 24 45% 30%;
-  --enkaji-orange: 22 90% 53%;
-  --enkaji-cream: 40 40% 95%;
-  --enkaji-orange: 40 90% 52%;
-  --enkaji-ink: 24 15% 12%;
-  --enkaji-ivory: 40 50% 97%;
-  --enkaji-charcoal: 20 25% 10%;
+  --enkaji-red: 0 72% 45%;
+  --enkaji-orange: 22 88% 43%;
+  --enkaji-brown: 24 22% 24%;
+  --enkaji-cream: 36 20% 96%;
+  --enkaji-ink: 24 18% 12%;
+  --enkaji-ivory: 36 20% 98%;
+  --enkaji-charcoal: 24 20% 10%;
 }
 
 .dark {
-  /* Modern dark theme — deep charcoal with vibrant accents */
-  --background: 24 12% 8%;
-  --foreground: 40 20% 95%;
-  --card: 24 10% 11%;
-  --card-foreground: 40 20% 95%;
-  --popover: 24 10% 11%;
-  --popover-foreground: 40 20% 95%;
-  --primary: 22 90% 58%;
-  --primary-foreground: 24 12% 8%;
-  --secondary: 24 10% 16%;
-  --secondary-foreground: 40 20% 95%;
-  --muted: 24 8% 15%;
-  --muted-foreground: 24 6% 60%;
-  --accent: 40 90% 55%;
-  --accent-foreground: 24 12% 8%;
-  --destructive: 0 65% 50%;
+  --background: 24 16% 9%;
+  --foreground: 36 20% 96%;
+  --card: 24 14% 12%;
+  --card-foreground: 36 20% 96%;
+  --popover: 24 14% 12%;
+  --popover-foreground: 36 20% 96%;
+  --primary: 22 90% 56%;
+  --primary-foreground: 24 18% 10%;
+  --secondary: 24 12% 17%;
+  --secondary-foreground: 36 20% 96%;
+  --muted: 24 12% 16%;
+  --muted-foreground: 30 10% 66%;
+  --accent: 22 90% 56%;
+  --accent-foreground: 24 18% 10%;
+  --destructive: 0 65% 52%;
   --destructive-foreground: 0 0% 100%;
-  --border: 24 10% 20%;
-  --input: 24 10% 20%;
-  --ring: 22 90% 58%;
-  --chart-1: 22 90% 58%;
-  --chart-2: 38 90% 55%;
-  --chart-3: 24 75% 55%;
-  --chart-4: 200 65% 55%;
-  --chart-5: 280 45% 60%;
+  --border: 24 10% 22%;
+  --input: 24 10% 22%;
+  --ring: 22 92% 57%;
+  --chart-1: 22 92% 57%;
+  --chart-2: 38 92% 58%;
+  --chart-3: 36 20% 88%;
+  --chart-4: 30 10% 62%;
+  --chart-5: 24 10% 38%;
 
-  --enkaji-red: 10 75% 55%;
-  --enkaji-orange: 30 90% 55%;
-  --enkaji-brown: 24 50% 45%;
-  --enkaji-orange: 22 90% 58%;
-  --enkaji-cream: 24 15% 18%;
-  --enkaji-orange: 40 90% 55%;
-  --enkaji-ink: 24 12% 8%;
-  --enkaji-ivory: 40 25% 95%;
-  --enkaji-charcoal: 20 20% 8%;
+  --enkaji-red: 0 70% 58%;
+  --enkaji-orange: 22 90% 56%;
+  --enkaji-brown: 30 18% 64%;
+  --enkaji-cream: 24 12% 17%;
+  --enkaji-ink: 24 18% 9%;
+  --enkaji-ivory: 36 20% 96%;
+  --enkaji-charcoal: 24 22% 7%;
 }
 
 @layer base {
-   * {
+  * {
     @apply border-border;
   }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
   body {
-    @apply bg-background text-foreground;
-    font-family: var(--font-sans), system-ui, sans-serif;
+    @apply bg-background text-foreground font-sans;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
-  }
-  h1, h2, h3, h4, h5, h6, .font-display {
-    font-family: var(--font-display), system-ui, sans-serif;
-    letter-spacing: -0.025em;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display;
+    letter-spacing: -0.035em;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
   ::selection {
     @apply bg-enkaji-orange/20 text-enkaji-ink;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-enkaji-orange ring-offset-2 ring-offset-background;
   }
 }
 
 @layer components {
   .container {
-    @apply mx-auto max-w-7xl;
+    @apply mx-auto max-w-7xl px-4 sm:px-6;
   }
 
   .line-clamp-2 {
@@ -123,144 +127,96 @@
     overflow: hidden;
   }
 
-  /* Modern display heading */
-  .font-display {
-    font-family: var(--font-display), system-ui, sans-serif;
-    letter-spacing: -0.02em;
-  }
-
-  /* Modern eyebrow / kicker label */
   .enkaji-eyebrow {
-    font-size: 0.7rem;
-    letter-spacing: 0.2em;
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: hsl(var(--enkaji-orange));
     font-weight: 700;
   }
 
-  /* Vibrant gradient text */
-  .enkaji-gradient-text {
-    @apply bg-gradient-to-r from-enkaji-orange via-enkaji-orange to-enkaji-orange bg-clip-text text-transparent;
+  .enkaji-gradient-text,
+  .text-enkaji-gradient {
+    @apply bg-gradient-to-r from-enkaji-orange to-amber-500 bg-clip-text text-transparent;
   }
 
-  /* Primary button — vibrant green */
   .enkaji-button-primary {
-    @apply rounded-xl bg-enkaji-orange font-semibold text-white shadow-sm transition-all duration-200 hover:bg-enkaji-orange/90 hover:shadow-md;
+    @apply rounded-xl bg-enkaji-orange font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md;
   }
 
-  /* Secondary outline button */
   .enkaji-button-secondary {
-    @apply rounded-xl border border-enkaji-orange/30 font-semibold text-enkaji-orange transition-all duration-200 hover:bg-enkaji-orange/5;
+    @apply rounded-xl border border-border bg-card font-semibold text-foreground transition-colors hover:border-enkaji-orange/40 hover:bg-muted;
   }
 
-  /* Gold accent button */
   .enkaji-button-gold {
-    @apply rounded-xl bg-enkaji-orange font-semibold text-enkaji-ink shadow-sm transition-all duration-200 hover:bg-enkaji-orange/90 hover:shadow-md;
+    @apply rounded-xl bg-accent font-semibold text-accent-foreground shadow-sm transition-all duration-200 hover:brightness-95;
   }
 
-  /* Glass morphism */
   .glass {
-    @apply border border-black/5 bg-white/70 backdrop-blur-md;
-  }
-  .dark .glass {
-    @apply border border-white/10 bg-enkaji-ink/60;
+    @apply border border-border/70 bg-card/85 backdrop-blur-xl;
   }
 
-  /* Modern card */
   .enkaji-card {
-    @apply rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg;
+    @apply rounded-2xl border border-border/80 bg-card shadow-card transition-all duration-300 hover:-translate-y-0.5 hover:shadow-elevated;
   }
 
-  /* Modern badge */
   .enkaji-badge {
     @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold;
   }
 
-  /* Input modern */
   .enkaji-input {
     @apply rounded-xl border border-input bg-background px-4 py-2.5 transition-colors focus:border-enkaji-orange focus:outline-none focus:ring-2 focus:ring-enkaji-orange/20;
   }
 }
 
-/* Custom scrollbar — modern subtle */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
+
 ::-webkit-scrollbar-track {
   background: hsl(var(--background));
 }
+
 ::-webkit-scrollbar-thumb {
   background: hsl(var(--border));
-  border-radius: 9999px;
   border: 2px solid hsl(var(--background));
+  border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted-foreground) / 0.5);
 }
 
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
-}
-
-/* Modern animations */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
 @keyframes float {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -12px, 0); }
-}
-@keyframes pulse-glow {
-  0% { box-shadow: 0 0 8px hsl(var(--enkaji-orange) / 0.3); }
-  100% { box-shadow: 0 0 24px hsl(var(--enkaji-orange) / 0.5); }
+  50% { transform: translate3d(0, -8px, 0); }
 }
 
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-.animate-fade-in { animation: fadeIn 0.5s ease-out; }
+.animate-fade-in { animation: fadeIn 0.45s ease-out; }
 .animate-float { animation: float 6s ease-in-out infinite; }
+.btn-hover-lift { @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md; }
+.card-hover { @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-xl; }
+.spinner { @apply animate-spin rounded-full border-2 border-border border-t-enkaji-orange; }
 
-/* Focus styles */
-:focus-visible {
-  @apply ring-2 ring-enkaji-orange ring-offset-2;
-}
-
-/* Button hover lift */
-.btn-hover-lift {
-  @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md;
-}
-
-/* Card hover */
-.card-hover {
-  @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-xl;
-}
-
-/* Loading spinner */
-.spinner {
-  @apply animate-spin rounded-full border-2 border-border border-t-enkaji-orange;
-}
-
-/* Utility gradient */
-.text-enkaji-gradient {
-  @apply bg-gradient-to-r from-enkaji-orange via-enkaji-orange to-enkaji-orange bg-clip-text text-transparent;
-}
-
-/* Responsive container */
 @media (max-width: 640px) {
-  .container {
-    @apply px-4;
+  .container { @apply px-4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
-/* Print styles */
 @media print {
-  .no-print {
-    display: none !important;
-  }
+  .no-print { display: none !important; }
 }
