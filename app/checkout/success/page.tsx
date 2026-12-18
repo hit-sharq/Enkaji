@@ -1,73 +1,79 @@
-"use client"
-
-import { useEffect, useState } from "react"
-import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { CheckCircle2, Clock3, CircleX, Package, ShoppingBag } from "lucide-react"
+import { requireAuth } from "@/lib/auth"
+import { verifyPaystackCheckout } from "@/lib/paystack-checkout"
 import { Button } from "@/components/ui/button"
-import { CheckCircle2, Truck, ShieldCheck, Package, ShoppingBag } from "lucide-react"
-import { formatDualCurrency } from "@/lib/currency"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
-export default function CheckoutSuccessPage() {
-  const router = useRouter()
-  const [order, setOrder] = useState<any>(null)
+export default async function CheckoutSuccessPage({
+  searchParams,
+}: {
+  searchParams: { reference?: string; trxref?: string }
+}) {
+  const user = await requireAuth()
+  const params = searchParams
+  const reference = params.reference || params.trxref || ""
 
-  useEffect(() => {
-    const searchParams = new URLSearchParams(window.location.search)
-    const orderId = searchParams.get("order_id") || searchParams.get("orderId") || searchParams.get("id")
-
-    if (orderId) {
-      setOrder({
-        id: orderId,
-        orderNumber: orderId,
-        status: "confirmed",
-        total: 0,
-        items: [],
-      })
+  let result: Awaited<ReturnType<typeof verifyPaystackCheckout>> | null = null
+  if (/^[A-Za-z0-9_-]{8,100}$/.test(reference)) {
+    try {
+      result = await verifyPaystackCheckout(reference, user.id)
+    } catch (error) {
+      console.error("[Checkout] Return verification failed:", error)
     }
-  }, [])
+  }
+
+  const completed = result?.status === "completed"
+  const failed = result?.status === "failed"
+  const Icon = completed ? CheckCircle2 : failed ? CircleX : Clock3
+  const title = completed ? "Payment confirmed" : failed ? "Payment not completed" : "Payment is being confirmed"
+  const description = completed
+    ? "Your payment was verified and your order is confirmed."
+    : failed
+      ? "The payment provider reported that this transaction did not complete. You can return to your cart and try again."
+      : "We haven’t received final confirmation yet. Your order status will update when the provider confirms the payment."
 
   return (
-    <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 py-12">
-        <div className="max-w-2xl mx-auto">
-          <div className="flex flex-col items-center justify-center text-center mb-8">
-            <div className="flex items-center justify-center w-20 h-20 rounded-full bg-green-100 mb-4">
-              <CheckCircle2 className="w-10 h-10 text-green-600" />
+    <main className="min-h-[70vh] bg-background px-4 py-12 md:py-20">
+      <div className="mx-auto max-w-2xl">
+        <Card className="overflow-hidden rounded-2xl border-border shadow-card">
+          <div className="h-1 bg-primary" />
+          <CardHeader className="items-center px-6 pt-10 text-center sm:px-10">
+            <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <Icon className="size-8" aria-hidden="true" />
             </div>
-            <h1 className="font-display text-3xl font-bold text-foreground mb-2">Payment Successful!</h1>
-            <p className="text-muted-foreground">Your order has been placed successfully.</p>
-          </div>
-
-          <Card className="rounded-2xl border border-border shadow-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-enkaji-orange" />
-                Order Summary
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-sm text-muted-foreground">Order Number:</span>
-                <span className="font-medium text-foreground">#{order?.orderNumber || "N/A"}</span>
+            <p className="enkaji-eyebrow">Checkout update</p>
+            <CardTitle className="font-display text-3xl font-semibold">{title}</CardTitle>
+            <p className="max-w-lg text-pretty leading-relaxed text-muted-foreground">{description}</p>
+          </CardHeader>
+          <CardContent className="px-6 pb-10 sm:px-10">
+            <div className="flex items-center justify-between gap-4 border-y border-border py-4 text-sm">
+              <span className="text-muted-foreground">Payment reference</span>
+              <span className="break-all font-mono text-xs text-foreground">{reference || "Unavailable"}</span>
+            </div>
+            {result?.orderId && (
+              <div className="flex items-center justify-between gap-4 border-b border-border py-4 text-sm">
+                <span className="text-muted-foreground">Order number</span>
+                <span className="font-medium text-foreground">{result.orderNumber}</span>
               </div>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-muted-foreground">Status</span>
-                <span className="font-medium text-green-600">Paid</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="mt-8 text-center">
-            <Button asChild className="rounded-full bg-enkaji-orange font-semibold text-enkaji-ink shadow-lg hover:bg-enkaji-orange/90">
-              <Link href="/shop">
-                <ShoppingBag className="mr-2 h-5 w-5" />
-                Browse More Products
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </main>
-    </div>
+            )}
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              {completed && result?.orderId ? (
+                <Button asChild className="flex-1">
+                  <Link href={`/orders/${result.orderId}`}><Package data-icon="inline-start" />View order</Link>
+                </Button>
+              ) : (
+                <Button asChild className="flex-1">
+                  <Link href="/cart">Return to cart</Link>
+                </Button>
+              )}
+              <Button asChild variant="outline" className="flex-1">
+                <Link href="/shop"><ShoppingBag data-icon="inline-start" />Continue shopping</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </main>
   )
 }

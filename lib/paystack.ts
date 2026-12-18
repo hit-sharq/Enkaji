@@ -175,7 +175,7 @@ export class PaystackService {
 
     console.log('[Paystack] Verifying transaction:', reference)
 
-    const response = await fetch(`${this.config.baseUrl}/transaction/verify/${reference}`, {
+    const response = await fetch(`${this.config.baseUrl}/transaction/verify/${encodeURIComponent(reference)}`, {
       method: 'GET',
       headers: {
         'Accept': 'application/json',
@@ -218,10 +218,11 @@ export class PaystackService {
       .update(body)
       .digest('hex')
 
-    return crypto.timingSafeEqual(
-      Buffer.from(expectedSignature),
-      Buffer.from(signature)
-    )
+    if (!/^[a-f0-9]{128}$/i.test(signature)) return false
+
+    const expected = Buffer.from(expectedSignature, 'hex')
+    const received = Buffer.from(signature, 'hex')
+    return expected.length === received.length && crypto.timingSafeEqual(expected, received)
   }
 }
 

@@ -70,6 +70,10 @@ export function ShippingOptions({
   const [showCod, setShowCod] = useState(isCodEnabled)
   const { toast } = useToast()
 
+  useEffect(() => {
+    setSelectedOption(selectedShippingId || "")
+  }, [selectedShippingId])
+
   const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0)
   const totalWeight = cartItems.reduce((sum, item) => sum + (item.weight || 0) * item.quantity, 0)
 
@@ -87,7 +91,7 @@ export function ShippingOptions({
           body: JSON.stringify({
             items: cartItems.map(item => ({
               id: item.id,
-              weight: item.weight || 0.5,
+              weight: item.weight || 1,
               quantity: item.quantity,
               value: item.price * item.quantity,
             })),
