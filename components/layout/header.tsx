@@ -78,8 +78,8 @@ export function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-50 w-full border-b border-border/70 bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/85">
+      <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center space-x-2.5">
           <img src="/logo.svg" alt="Enkaji Trade Kenya" className="h-9 w-auto" />
         </Link>
@@ -91,7 +91,7 @@ export function Header() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search products, sellers, and businesses across Kenya…"
-              className="h-10 w-full rounded-full border-border bg-muted/40 pl-10 pr-4 focus:border-enkaji-orange focus:bg-background"
+              className="h-10 w-full rounded-full border-border/80 bg-muted/50 pl-10 pr-4 transition-colors focus:border-enkaji-orange focus:bg-background"
             />
           </div>
         </form>

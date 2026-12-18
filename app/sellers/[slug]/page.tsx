@@ -46,8 +46,10 @@ export default async function SellerStorePage({ params }: { params: { slug: stri
   }
 
   const businessName = seller.sellerProfile?.businessName || `${seller.firstName || ""} ${seller.lastName || ""}`.trim() || "Seller"
-  const featuredImage = seller.products[0]?.images.find((image) => image && !image.includes("placeholder.png"))
   const isVerified = seller.sellerProfile?.isVerified
+  const businessType = seller.sellerProfile?.businessType
+    ?.replace(/[-_]/g, " ")
+    .replace(/\b[a-z]/g, (character) => character.toUpperCase())
 
   return (
     <div className="min-h-screen">
@@ -60,28 +62,12 @@ export default async function SellerStorePage({ params }: { params: { slug: stri
           All sellers
         </Link>
 
-        <section className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
-          <div className="relative h-40 overflow-hidden bg-gradient-to-br from-enkaji-ink via-enkaji-brown to-enkaji-orange/80 sm:h-56">
-            {featuredImage && (
-              <>
-                <Image
-                  src={featuredImage}
-                  alt=""
-                  fill
-                  priority
-                  sizes="100vw"
-                  className="object-cover opacity-35"
-                />
-                <div className="absolute inset-0 bg-gradient-to-r from-enkaji-ink/90 via-enkaji-ink/55 to-enkaji-ink/10" />
-              </>
-            )}
-            <div className="absolute inset-0 bg-gradient-to-r from-enkaji-ink/85 via-enkaji-ink/50 to-transparent" />
-            <div className="absolute bottom-5 left-5 right-5 sm:bottom-7 sm:left-8">
-              <p className="enkaji-eyebrow text-white/80">Seller storefront</p>
-              <p className="mt-1 max-w-2xl font-display text-xl font-semibold text-white/95 sm:text-2xl">
-                Good products, from people you can trust.
-              </p>
-            </div>
+        <section className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-card">
+          <div className="flex min-h-52 flex-col justify-center bg-enkaji-orange px-5 py-6 sm:min-h-60 sm:px-8 sm:py-8">
+            <p className="enkaji-eyebrow text-white/85">Seller storefront</p>
+            <p className="mt-2 max-w-2xl font-display text-2xl font-semibold text-white sm:text-3xl">
+              Good products, from people you can trust.
+            </p>
           </div>
 
           <div className="px-5 pb-6 sm:px-8 sm:pb-8">
@@ -98,11 +84,6 @@ export default async function SellerStorePage({ params }: { params: { slug: stri
                 </div>
                 <div className="min-w-0 pb-1">
                   <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                    {seller.sellerProfile?.businessType && (
-                      <Badge variant="secondary" className="rounded-full text-xs">
-                        {seller.sellerProfile.businessType}
-                      </Badge>
-                    )}
                     {isVerified && (
                       <Badge className="gap-1 rounded-full border border-enkaji-orange/20 bg-enkaji-orange/10 text-xs text-enkaji-orange hover:bg-enkaji-orange/10">
                         <BadgeCheck className="h-3.5 w-3.5" />
@@ -110,7 +91,7 @@ export default async function SellerStorePage({ params }: { params: { slug: stri
                       </Badge>
                     )}
                   </div>
-                  <h1 className="truncate font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                  <h1 className="font-display text-xl font-semibold tracking-tight text-foreground sm:text-3xl">
                     {businessName}
                   </h1>
                 </div>
@@ -128,7 +109,7 @@ export default async function SellerStorePage({ params }: { params: { slug: stri
               {seller.sellerProfile?.businessType && (
                 <span className="inline-flex items-center gap-2">
                   <Building2 className="h-4 w-4 text-enkaji-orange" />
-                  {seller.sellerProfile.businessType}
+                  {businessType}
                 </span>
               )}
               <span className="inline-flex items-center gap-2">
