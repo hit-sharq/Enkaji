@@ -54,7 +54,7 @@ export default function RootLayout({
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             <CartProvider>
               <Header />
-              <main className="min-h-screen">{children}</main>
+              <main className="site-page min-h-screen">{children}</main>
               <Footer />
               <ErrorReporter />
         <Toaster />
