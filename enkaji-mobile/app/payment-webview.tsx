@@ -17,6 +17,7 @@ export default function PaymentWebViewScreen() {
   const router = useRouter()
   const { url, paymentReference, orderId } = useLocalSearchParams<{ url: string; paymentReference?: string; orderId?: string }>()
   const webViewRef = useRef<WebView>(null)
+  const verifiedReferenceRef = useRef<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [canGoBack, setCanGoBack] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -47,6 +48,26 @@ export default function PaymentWebViewScreen() {
       const urlObj = new URL(currentUrl)
       const path = urlObj.pathname
       const searchParams = urlObj.searchParams
+
+      if (path.startsWith('/checkout/success')) {
+        const reference = searchParams.get('reference') || paymentReference
+        if (reference && verifiedReferenceRef.current !== reference) {
+          verifiedReferenceRef.current = reference
+          api.verifyPaystackPayment(reference)
+            .then((result) => {
+              if (result.verified && result.orderId) {
+                router.replace({ pathname: '/payment-success', params: { orderId: result.orderId } })
+              } else if (result.payment?.status === 'failed') {
+                router.replace('/(tabs)/cart')
+              }
+            })
+            .catch((error) => {
+              verifiedReferenceRef.current = null
+              console.error('Payment confirmation could not be retrieved:', error)
+            })
+        }
+        return
+      }
 
       // Skip internal API routes (backend)
       if (path.startsWith('/api/')) {

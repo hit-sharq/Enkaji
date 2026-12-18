@@ -5,7 +5,6 @@ import Link from "next/link"
 import { useCart } from "@/components/providers/cart-provider"
 import { CheckoutForm } from "@/components/checkout/checkout-form"
 import { OrderSummary } from "@/components/checkout/order-summary"
-import { ShippingOptions } from "@/components/checkout/shipping-options"
 import { PromoCode } from "@/components/checkout/promo-code"
 import { useRouter } from "next/navigation"
 import { calculateOrderTotals } from "@/hooks/use-order-totals"
@@ -162,6 +161,9 @@ export default function CheckoutPage() {
               {/* Checkout Form */}
               <CheckoutForm
                 onDestinationChange={handleDestinationChange}
+                onShippingSelect={handleShippingSelect}
+                selectedShippingId={selectedShippingId}
+                couponCode={appliedCoupon}
                 shippingCost={shippingCost}
                 discountAmount={discountAmount}
                 insuranceEnabled={addInsurance}

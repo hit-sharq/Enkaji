@@ -6,14 +6,13 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   StyleSheet,
   Alert,
   ActivityIndicator,
   StatusBar,
   Image,
 } from "react-native"
-import { useRouter, useLocalSearchParams } from "expo-router"
+import { useRouter } from "expo-router"
 import { Feather } from "@expo/vector-icons"
 import { useCartStore } from "@/lib/store"
 import { useAuth, useUser } from "@clerk/clerk-expo"
@@ -24,12 +23,13 @@ export default function CheckoutScreen() {
   const router = useRouter()
   const { isSignedIn } = useAuth()
   const { user: clerkUser } = useUser()
-  const { items, totalItems, totalPrice, totalWeight, clearCart } = useCartStore()
+  const { items, totalItems, totalPrice, totalWeight } = useCartStore()
 
   const [isProcessing, setIsProcessing] = useState(false)
-  const [paymentMethod, setPaymentMethod] = useState("PAYSTACK")
   const [shippingCost, setShippingCost] = useState(0)
+  const [selectedShippingOption, setSelectedShippingOption] = useState<string | null>(null)
   const [shippingLoading, setShippingLoading] = useState(false)
+  const orderTotal = totalPrice + shippingCost
   const [shippingAddress, setShippingAddress] = useState({
     firstName: "",
     lastName: "",
@@ -82,7 +82,48 @@ export default function CheckoutScreen() {
     }
   }, [clerkUser])
 
+  const handleCalculateShipping = async () => {
+    if (!shippingAddress.country || !shippingAddress.city.trim()) {
+      Alert.alert("Delivery address required", "Add your city before calculating delivery.")
+      return
+    }
+
+    setShippingLoading(true)
+    setSelectedShippingOption(null)
+    try {
+      const response = await api.calculateShipping({
+        items: items.map((item) => ({
+          id: item.productId,
+          weight: item.product?.weight ? Number(item.product.weight) : 1,
+          value: Number(item.product?.price || 0) * item.quantity,
+        })),
+        destination: {
+          country: shippingAddress.country,
+          city: shippingAddress.city,
+          state: shippingAddress.state,
+        },
+      })
+      const shipping = response.data?.shipping
+      const recommendedId = shipping?.recommendedId
+      const recommended = shipping?.options?.find((option: { id: string }) => option.id === recommendedId)
+      if (!response.success || !recommended) {
+        throw new Error("No delivery option is available for this address")
+      }
+      setSelectedShippingOption(recommended.id)
+      setShippingCost(Number(recommended.price))
+    } catch (error: any) {
+      Alert.alert("Shipping unavailable", error?.message || "Please try again.")
+    } finally {
+      setShippingLoading(false)
+    }
+  }
+
   const handlePlaceOrder = async () => {
+    if (!selectedShippingOption || shippingLoading) {
+      Alert.alert("Calculate delivery", "Calculate delivery for your address before paying.")
+      return
+    }
+
     if (
       !shippingAddress.firstName ||
       !shippingAddress.lastName ||
@@ -107,8 +148,18 @@ export default function CheckoutScreen() {
           quantity: item.quantity,
           price: item.product?.price || 0,
         })),
-        shippingAddress: formattedShipping,
-        selectedShippingOption: null,
+        shippingAddress: {
+          firstName: shippingAddress.firstName,
+          lastName: shippingAddress.lastName,
+          address: shippingAddress.address1,
+          address2: shippingAddress.address2,
+          city: shippingAddress.city,
+          state: shippingAddress.state,
+          zipCode: shippingAddress.postalCode,
+          phone: shippingAddress.phone,
+          country: shippingAddress.country,
+        },
+        selectedShippingOption,
         paymentMethod: "PAYSTACK",
       }
 
@@ -116,7 +167,6 @@ export default function CheckoutScreen() {
 
       const result = response as any
       if (result?.success && (result.redirectUrl || result.redirect_url)) {
-        clearCart()
         router.push({
           pathname: "/payment-webview",
           params: { url: result.redirectUrl || result.redirect_url, paymentReference: result.paymentReference },
@@ -178,26 +228,26 @@ export default function CheckoutScreen() {
                   </Text>
                 </View>
               </View>
-            )}
-          </div>
+            ))}
+          </View>
 
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Subtotal</span>
+            <Text style={styles.summaryLabel}>Subtotal</Text>
             <Text style={styles.summaryValue}>KES {totalPrice.toLocaleString()}</Text>
           </View>
-          {shippingCost > 0 && (
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Shipping</span>
-              <Text style={styles.summaryValue}>KES {shippingCost.toLocaleString()}</Text>
-            </View>
-          )}
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>VAT (16%, included)</span>
-            <Text style={styles.summaryValue}>Included</span>
+            <Text style={styles.summaryLabel}>Shipping</Text>
+            <Text style={styles.summaryValue}>
+              {selectedShippingOption ? `KES ${shippingCost.toLocaleString()}` : "Calculate delivery"}
+            </Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>VAT (16%, included)</Text>
+            <Text style={styles.summaryValue}>Included</Text>
           </View>
           <View style={[styles.summaryRow, styles.totalRow]}>
-            <Text style={styles.totalLabel}>Total</span>
-            <Text style={styles.totalValue}>KES {orderTotal.toLocaleString()}</span>
+            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={styles.totalValue}>KES {orderTotal.toLocaleString()}</Text>
           </View>
         </View>
 
@@ -216,12 +266,23 @@ export default function CheckoutScreen() {
               <Text style={styles.addressText}>
                 {shippingAddress.city}, {shippingAddress.state} {shippingAddress.postalCode}
               </Text>
-              <Text style={styles.addressText}>{shippingAddress.country}</span>
+              <Text style={styles.addressText}>{shippingAddress.country}</Text>
             </View>
             <TouchableOpacity style={styles.addressEdit} onPress={() => router.push("/address")}>
               <Feather name="edit-2" size={16} color={Colors.text.secondary} />
             </TouchableOpacity>
           </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Calculate delivery price for this address"
+            disabled={shippingLoading}
+            onPress={handleCalculateShipping}
+            style={{ backgroundColor: Colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: "center", marginTop: 16, opacity: shippingLoading ? 0.65 : 1 }}
+          >
+            <Text style={{ color: Colors.text.white, fontWeight: "700" }}>
+              {shippingLoading ? "Calculating delivery…" : selectedShippingOption ? "Refresh delivery price" : "Calculate delivery"}
+            </Text>
+          </TouchableOpacity>
 
           {/* Payment Method */}
           <View style={styles.section}>
@@ -234,7 +295,7 @@ export default function CheckoutScreen() {
                 <CreditCard className="w-5 h-5 text-white" />
               </View>
               <View style={styles.paymentMethodText}>
-                <Text style={styles.paymentMethodTitle}>Paystack</span>
+                <Text style={styles.paymentMethodTitle}>Paystack</Text>
                 <Text style={styles.paymentMethodDesc}>
                   Credit/Debit Card, Mobile Money, USSD
                 </Text>
@@ -267,7 +328,7 @@ export default function CheckoutScreen() {
             ) : (
               <>
                 <Feather name="lock" size={18} color={Colors.text.white} />
-                <Text style={styles.placeOrderButtonText}>Pay Now</span>
+                <Text style={styles.placeOrderButtonText}>Pay Now</Text>
               </>
             )}
           </TouchableOpacity>
