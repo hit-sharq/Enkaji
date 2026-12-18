@@ -7,10 +7,11 @@ import { RotateCcw, CreditCard, Clock, CheckCircle, AlertTriangle, Package, File
 export default function ReturnsRefundsPage() {
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-foreground mb-4">Returns & Refunds</h1>
+          <div className="page-intro mb-8 text-center">
+            <p className="enkaji-eyebrow mb-3">Buyer guide / Protection</p>
+            <h1 className="page-heading mb-4 font-display text-4xl font-semibold text-foreground md:text-5xl">Returns & Refunds</h1>
             <p className="text-xl text-muted-foreground">Easy returns and hassle-free refunds for your peace of mind</p>
           </div>
 
@@ -493,7 +494,7 @@ export default function ReturnsRefundsPage() {
             </TabsContent>
           </Tabs>
         </div>
-      </main>
+      </div>
     </div>
   )
 }
