@@ -1,0 +1,25 @@
+{
+  "name": "@enkaji/admin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enkaji admin subsite — separate side, shared backend & env",
+  "scripts": {
+    "dev": "next dev --port 5001 --hostname 0.0.0.0",
+    "build": "next build",
+    "start": "next start -p 5001 -H 0.0.0.0",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^5.7.5",
+    "@prisma/client": "^6.19.2",
+    "next": "^14.2.35",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.15",
+    "@types/react": "^18.3.28",
+    "@types/react-dom": "^18.3.7",
+    "typescript": "^5.9.3"
+  }
+}

@@ -97,8 +97,8 @@ export function OrderSummary({ cartItems, total, shippingCost = 0, discountAmoun
           </div>
 
           <div className="flex justify-between">
-            <span>VAT (16%, included in price)</span>
-            <span>{formatDualCurrency(0)}</span>
+            <span className="text-xs text-muted-foreground">VAT (16%, included in price)</span>
+            <span className="text-xs text-muted-foreground">{formatDualCurrency(tax)}</span>
           </div>
 
           {onInsuranceChange && (
