@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/db"
 import { SellerGrid } from "@/components/sellers/seller-grid"
 import { SellerFilters } from "@/components/sellers/seller-filters"
-import { Search, MapPin, TrendingUp, Store, ShieldCheck } from "lucide-react"
+import Link from "next/link"
+import { ArrowRight, ShieldCheck } from "lucide-react"
 import { Suspense } from "react"
 import type { Prisma } from "@prisma/client"
 
@@ -180,37 +181,45 @@ export default async function SellersPage({
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-border/70 bg-gradient-to-br from-enkaji-cream via-background to-white">
-        <div className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-enkaji-orange/10 blur-3xl" />
-        <div className="container relative mx-auto px-4 py-14 md:py-20">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-enkaji-orange/20 bg-card/80 px-4 py-2 text-sm font-medium text-foreground shadow-sm">
-              <ShieldCheck className="h-4 w-4 text-enkaji-orange" />
-              Kenya&apos;s verified business community
+      <section className="border-b border-border/70 bg-enkaji-cream">
+        <div className="container mx-auto px-4 py-12 md:py-16">
+          <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
+            <div className="max-w-3xl">
+              <div className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-foreground">
+                <ShieldCheck className="h-4 w-4 text-enkaji-orange" />
+                Kenya&apos;s verified business community
+              </div>
+              <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground text-balance md:text-6xl">
+                Meet the sellers behind <span className="text-enkaji-orange">the good stuff.</span>
+              </h1>
+              <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
+                Browse independent businesses, explore their products, and connect directly with trusted suppliers across Kenya.
+              </p>
+              <Link
+                href="/sell"
+                className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-foreground transition-colors hover:text-enkaji-orange"
+              >
+                Start selling on Enkaji <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
-            <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground md:text-6xl">
-              Meet the sellers behind <span className="text-enkaji-orange">the good stuff.</span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
-              Browse independent businesses, explore their products, and connect directly with trusted suppliers across Kenya.
-            </p>
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-2">
-                <Store className="h-4 w-4 text-enkaji-orange" />
-                {stats.totalSellers.toLocaleString()} businesses
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-enkaji-orange" />
-                {stats.verifiedSellers.toLocaleString()} verified
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-enkaji-orange" />
-                {stats.locations.toLocaleString()} locations
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <Search className="h-4 w-4 text-enkaji-orange" />
-                {stats.businessTypes.toLocaleString()} business types
-              </span>
+
+            <div className="grid grid-cols-2 gap-x-8 gap-y-6 border-t border-border/70 pt-6 sm:grid-cols-4 lg:max-w-[440px] lg:grid-cols-2 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+              <div>
+                <p className="font-display text-2xl font-semibold text-foreground md:text-3xl">{stats.totalSellers.toLocaleString()}</p>
+                <p className="mt-1 text-sm text-muted-foreground">Businesses</p>
+              </div>
+              <div>
+                <p className="font-display text-2xl font-semibold text-foreground md:text-3xl">{stats.verifiedSellers.toLocaleString()}</p>
+                <p className="mt-1 text-sm text-muted-foreground">Verified sellers</p>
+              </div>
+              <div>
+                <p className="font-display text-2xl font-semibold text-foreground md:text-3xl">{stats.locations.toLocaleString()}</p>
+                <p className="mt-1 text-sm text-muted-foreground">Locations</p>
+              </div>
+              <div>
+                <p className="font-display text-2xl font-semibold text-foreground md:text-3xl">{stats.businessTypes.toLocaleString()}</p>
+                <p className="mt-1 text-sm text-muted-foreground">Business types</p>
+              </div>
             </div>
           </div>
         </div>
