@@ -70,7 +70,7 @@ export function SellerGrid({ sellers }: SellerGridProps) {
         return (
           <Card
             key={seller.id}
-            className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-enkaji-orange/30 hover:shadow-lg"
+            className="group flex h-full flex-col overflow-hidden rounded-xl border border-border/70 bg-card transition-colors duration-200 hover:border-enkaji-orange/40"
           >
             <CardContent className="flex flex-1 flex-col p-0">
               <div className="flex flex-1 flex-col p-5 sm:p-6">
@@ -123,7 +123,7 @@ export function SellerGrid({ sellers }: SellerGridProps) {
                   {seller.sellerProfile?.description || "Explore this verified seller’s storefront and available products."}
                 </p>
 
-                <div className="mt-4 grid h-36 grid-cols-3 gap-2.5">
+                <div className="mt-4 grid h-36 grid-cols-3 gap-3 border-t border-border/70 pt-4">
                   {seller.products.slice(0, 3).map((product) => (
                     <Link
                       key={product.id}
