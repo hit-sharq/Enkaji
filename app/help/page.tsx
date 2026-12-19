@@ -7,11 +7,11 @@ import { Phone, Mail, MessageCircle, Clock, Search, FileText, Users, Shield } fr
 export default function HelpPage() {
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-12">
           <p className="enkaji-eyebrow mb-3">Support</p>
-          <h1 className="font-display font-semibold text-4xl text-foreground mb-4">Help Center</h1>
+          <h1 className="page-heading font-display text-4xl font-semibold text-foreground mb-4 md:text-5xl">Help Center</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             Get the support you need. Find answers to common questions or contact our support team.
           </p>
@@ -184,7 +184,7 @@ export default function HelpPage() {
             </Card>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   )
 }

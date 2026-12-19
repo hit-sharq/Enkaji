@@ -6,11 +6,11 @@ import { Mail, Phone, MapPin, MessageCircle } from "lucide-react"
 export default function ContactPage() {
   return (
     <div className="min-h-screen">
-      <main className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <p className="enkaji-eyebrow mb-3 block">Contact</p>
-            <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight text-foreground mb-4">Get in Touch</h1>
+          <div className="page-intro mb-12 text-center">
+            <p className="enkaji-eyebrow mb-3 block">Contact / Enkaji Trade Kenya</p>
+            <h1 className="page-heading mb-4 font-display text-4xl font-semibold tracking-tight text-foreground md:text-5xl">Get in Touch</h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
               Have questions about our products or want to learn more about our businesses? We'd love to hear from you!
             </p>
@@ -101,7 +101,7 @@ export default function ContactPage() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
       <WhatsAppButton />
     </div>
   )

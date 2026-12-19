@@ -1,161 +1,176 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { getCurrentUser } from "@/lib/auth"
-import { paystackService } from "@/lib/paystack"
+import { paystackService, generateTransactionReference } from "@/lib/paystack"
 import { detectShippingZone, getShippingOptions } from "@/lib/shipping-enhanced"
 import { appConfig } from "@/lib/app-config"
 import type { ShippingOption } from "@/types/shipping"
 
-// This endpoint initiates payment WITHOUT creating an order
-// Order will only be created after successful payment via webhook callback
 export async function POST(request: Request) {
   try {
     const user = await getCurrentUser()
-    console.log("User ID:", user?.id || "No user")
-
     if (!user) {
       return NextResponse.json({ error: "Please sign in to checkout" }, { status: 401 })
     }
 
-    const requestData = await request.json()
-    console.log("Checkout request:", requestData)
+    const body = await request.json()
+    const { items, shippingAddress, selectedShippingOption, couponCode, insuranceEnabled } = body
 
-    const { items, shippingAddress, selectedShippingOption, paymentMethod } = requestData
-
-    if (!items || !Array.isArray(items) || items.length === 0) {
-      return NextResponse.json({ error: "No items in cart" }, { status: 400 })
+    if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
+      return NextResponse.json({ error: "Your cart is empty or contains too many items" }, { status: 400 })
+    }
+    if (!shippingAddress || typeof shippingAddress !== "object") {
+      return NextResponse.json({ error: "Shipping address is required" }, { status: 400 })
     }
 
-    // Calculate totals & shipping automatically
+    const normalizedItems: Array<{ productId: string; quantity: number; price: number }> = []
+    const seenProductIds = new Set<string>()
     let totalWeight = 0
-    let lineSubtotal = 0
+    let subtotal = 0
 
-    // Get product weights for calculation
     for (const item of items) {
-      const productId = item.productId || item.id
+      const productId = typeof item?.productId === "string" ? item.productId : ""
+      const quantity = Number(item?.quantity)
+      if (!productId || seenProductIds.has(productId) || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+        return NextResponse.json({ error: "One or more cart items are invalid" }, { status: 400 })
+      }
+      seenProductIds.add(productId)
+
       const product = await prisma.product.findUnique({
         where: { id: productId },
-        select: { weight: true, inventory: true, price: true }
+        select: { weight: true, inventory: true, price: true, isActive: true },
       })
-      
-      if (!product) {
-        return NextResponse.json({ error: `Product ${productId} not found` }, { status: 400 })
+      if (!product || !product.isActive) {
+        return NextResponse.json({ error: "A product in your cart is no longer available" }, { status: 400 })
       }
-      
-      if (product.inventory < item.quantity) {
-        return NextResponse.json({ 
-          error: `Insufficient inventory for product ${productId}` 
-        }, { status: 400 })
+      if (product.inventory < quantity) {
+        return NextResponse.json({ error: "There is not enough stock for an item in your cart" }, { status: 400 })
       }
-      
-      const itemWeight = product?.weight ? Number(product.weight) : 1
-      const itemQty = Number(item.quantity)
-      totalWeight += itemWeight * itemQty
-      lineSubtotal += Number(product.price) * itemQty
+
+      const price = Number(product.price)
+      normalizedItems.push({ productId, quantity, price })
+      totalWeight += (product.weight ? Number(product.weight) : 1) * quantity
+      subtotal += price * quantity
     }
 
-    // Detect zone from address
-    const country = shippingAddress?.country || 'Kenya'
-    const city = shippingAddress?.city || ''
+    const country = String(shippingAddress.country || "Kenya")
+    const city = String(shippingAddress.city || "")
     const zone = detectShippingZone(country, city)
-    console.log('Detected shipping zone:', zone.displayName)
-
-    // Get shipping options & use selected or cheapest
-    const shippingOptions = getShippingOptions(zone, totalWeight, lineSubtotal)
-    const shippingOption = selectedShippingOption 
-      ? (shippingOptions.find((opt: ShippingOption) => opt.id === selectedShippingOption) as ShippingOption)
-      : shippingOptions[0] as ShippingOption // Default cheapest
-
+    const shippingOptions = getShippingOptions(zone, totalWeight, subtotal)
+    const shippingOption = selectedShippingOption
+      ? shippingOptions.find((option: ShippingOption) => option.id === selectedShippingOption)
+      : shippingOptions[0]
     if (!shippingOption) {
-      return NextResponse.json({ error: "No shipping available for this destination" }, { status: 400 })
+      return NextResponse.json({ error: "Choose a valid shipping option for this destination" }, { status: 400 })
     }
 
-    const shippingCost = shippingOption.price
-    // Tax is already included in product prices - don't add on top
-    const taxAmount = 0 // Tax already included in product prices
-    const grandTotal = lineSubtotal + shippingCost
+    let discountAmount = 0
+    let normalizedCouponCode: string | null = null
+    if (couponCode) {
+      if (typeof couponCode !== "string" || couponCode.length > 64) {
+        return NextResponse.json({ error: "Invalid coupon code" }, { status: 400 })
+      }
+      normalizedCouponCode = couponCode.trim().toUpperCase()
+      const coupon = await prisma.coupon.findUnique({ where: { code: normalizedCouponCode } })
+      if (
+        !coupon || !coupon.isActive ||
+        (coupon.expiresAt && coupon.expiresAt < new Date()) ||
+        (coupon.usageLimit !== null && coupon.usageCount >= coupon.usageLimit) ||
+        subtotal < coupon.minimumOrder
+      ) {
+        return NextResponse.json({ error: "This coupon is no longer valid for this order" }, { status: 400 })
+      }
+      discountAmount = coupon.discountType === "percentage"
+        ? subtotal * coupon.discountValue / 100
+        : coupon.discountValue
+      if (coupon.maximumDiscount !== null) discountAmount = Math.min(discountAmount, coupon.maximumDiscount)
+      discountAmount = Math.round(Math.min(discountAmount, subtotal) * 100) / 100
+    }
 
-    // Generate unique payment reference
-    const paymentReference = `PAY-${Date.now()}-${Math.floor(Math.random() * 10000)}`
+    const insurance = insuranceEnabled === true ? Math.max(100, subtotal * 0.02) : 0
+    const shippingCost = Number(shippingOption.price)
+    const total = Math.max(0, subtotal + shippingCost + insurance - discountAmount)
+    if (!Number.isFinite(total) || total <= 0) {
+      return NextResponse.json({ error: "The order total is invalid" }, { status: 400 })
+    }
 
-    console.log(`Shipping calc: zone=${zone.id}, weight=${totalWeight.toFixed(1)}kg, cost=KES${shippingCost}, total=KES${grandTotal}`)
-
-    // Initialize Paystack transaction
-    const paystackOrder = {
-      email: user.email,
-      amount: Math.round(grandTotal * 100), // Amount in kobo
-      currency: "KES", // Paystack account uses Kenyan Shilling
-      reference: paymentReference,
-      callback_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/paystack/webhook`,
-      metadata: {
-        orderReference: paymentReference,
-        customerEmail: user.email,
-        customerName: `${user.firstName || 'Customer'} ${user.lastName || 'Customer'}`,
-        shippingAddress: shippingAddress,
-        currency: "KES",
-        shippingCost,
-        taxAmount,
-        lineSubtotal,
-        grandTotal,
+    const paymentReference = generateTransactionReference()
+    const addressWithCheckoutDetails = {
+      ...shippingAddress,
+      __checkoutAdjustment: {
+        couponCode: normalizedCouponCode,
+        discountAmount,
+        insurance,
       },
     }
 
-    console.log(`Paystack order data:`, JSON.stringify(paystackOrder, null, 2))
-
-    // Initialize Paystack transaction
-    const paystackResponse = await paystackService.initializeTransaction(paystackOrder)
-
-    if (!paystackResponse.data.authorization_url) {
-      throw new Error("Failed to get payment redirect URL from Paystack")
-    }
-
-    // Store checkout data in database for later retrieval after payment
     const checkoutSession = await prisma.checkoutSession.create({
       data: {
         userId: user.id,
-        items,
-        shippingAddress,
-        subtotal: lineSubtotal,
-        tax: taxAmount,
-        shipping: shippingCost,
-        total: grandTotal,
+        items: normalizedItems,
+        shippingAddress: addressWithCheckoutDetails,
+        subtotal,
+        tax: 0,
+        shipping: shippingCost + insurance,
+        total,
         shippingZone: zone.id,
         shippingOption: shippingOption.id,
-        paymentReference, // Store payment reference for later lookup
-        expiresAt: new Date(Date.now() + 30 * 60 * 1000), // 30 minutes
-      }
+        paymentReference,
+        expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+      },
     })
 
-    console.log(`✅ Payment initiated: ${paymentReference} for user ${user.id}, checkout session: ${checkoutSession.id}`)
+    try {
+      const callbackUrl = new URL("/checkout/success", appConfig.APP_URL)
+      callbackUrl.searchParams.set("reference", paymentReference)
+      const paystackResponse = await paystackService.initializeTransaction({
+        email: user.email,
+        amount: Math.round(total * 100),
+        currency: "KES",
+        reference: paymentReference,
+        callback_url: callbackUrl.toString(),
+        metadata: {
+          orderReference: paymentReference,
+          customerEmail: user.email,
+          shippingAddress,
+          currency: "KES",
+          shippingCost,
+          insurance,
+          discountAmount,
+          subtotal,
+          total,
+        },
+      })
 
-    return NextResponse.json({
-      success: true,
-      paymentReference,
-      redirectUrl: paystackResponse.data.authorization_url,
-      accessCode: paystackResponse.data.access_code,
-      checkoutSessionId: checkoutSession.id,
-      subtotal: lineSubtotal,
-      tax: taxAmount,
-      shipping: shippingCost,
-      total: grandTotal,
-      shippingDetails: {
-        zone: zone.displayName,
-        option: shippingOption.service.name,
-        provider: shippingOption.provider.name,
-        estimatedWeight: totalWeight.toFixed(1) + 'kg',
-        estimatedDelivery: shippingOption.formattedDelivery
+      if (!paystackResponse.data.authorization_url) {
+        throw new Error("Payment provider did not return a checkout URL")
       }
-    })
+
+      return NextResponse.json({
+        success: true,
+        paymentReference,
+        redirectUrl: paystackResponse.data.authorization_url,
+        accessCode: paystackResponse.data.access_code,
+        checkoutSessionId: checkoutSession.id,
+        subtotal,
+        shipping: shippingCost,
+        insurance,
+        discount: discountAmount,
+        total,
+        shippingDetails: {
+          zone: zone.displayName,
+          option: shippingOption.service.name,
+          provider: shippingOption.provider.name,
+          estimatedWeight: `${totalWeight.toFixed(1)}kg`,
+          estimatedDelivery: shippingOption.formattedDelivery,
+        },
+      })
+    } catch (error) {
+      // Retain the session if the provider response is uncertain so a late webhook can still settle it.
+      throw error
+    }
   } catch (error) {
-    console.error("Payment initiation FULL ERROR:", {
-      message: error instanceof Error ? error.message : 'Unknown',
-      stack: error instanceof Error ? error.stack : 'No stack',
-      name: error instanceof Error ? error.name : 'Unknown',
-      cause: error instanceof Error ? (error as any).cause : 'No cause'
-    });
-    
-    return NextResponse.json({ 
-      error: "We couldn't start your payment. Please try again.",
-    }, { status: 500 });
+    console.error("[Checkout] Payment initiation failed:", error)
+    return NextResponse.json({ error: "We couldn't start your payment. Please check your details and try again." }, { status: 500 })
   }
 }

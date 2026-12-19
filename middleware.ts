@@ -102,10 +102,11 @@ export default clerkMiddleware(async (auth, req) => {
     })
   }
 
-  // Skip CSRF for Bearer-token (mobile app) requests — they're inherently CSRF-safe
+  // Signed provider webhooks authenticate with their HMAC signature instead of browser CSRF tokens.
+  const isSignedWebhook = req.nextUrl.pathname === "/api/paystack/webhook"
   const hasBearerToken = req.headers.get("authorization")?.startsWith("Bearer ")
 
-  if (isStateChangingMethod(req) && isApiRoute && !hasBearerToken) {
+  if (isStateChangingMethod(req) && isApiRoute && !hasBearerToken && !isSignedWebhook) {
     const csrfValid = validateCsrfToken(req)
     if (!csrfValid) {
       return NextResponse.json({ error: "Invalid CSRF token" }, { status: 403 })

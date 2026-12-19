@@ -1,356 +1,135 @@
-import { WhatsAppButton } from "@/components/ui/whatsapp-button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Users, Globe, Award, TrendingUp, Shield, Handshake, Target, CheckCircle, ArrowRight } from "lucide-react"
+import Image from "next/image"
 import Link from "next/link"
+import { ArrowRight, Check, Handshake, MapPin, ShieldCheck, Store, TrendingUp } from "lucide-react"
+import { WhatsAppButton } from "@/components/ui/whatsapp-button"
+import { Button } from "@/components/ui/button"
 
-const values = [
+const principles = [
   {
-    icon: Shield,
-    title: "Trust & Security",
-    description:
-      "Ensuring secure transactions and verified businesses for peace of mind in every business deal.",
+    icon: ShieldCheck,
+    title: "Trust, made visible",
+    description: "Clear listings and verified trade help buyers make decisions with confidence.",
   },
   {
-    icon: Users,
-    title: "Community First",
-    description:
-      "Supporting local businesses and fostering a collaborative ecosystem for mutual growth.",
+    icon: Store,
+    title: "Built for local business",
+    description: "A practical place for Kenyan businesses to present stock and reach new customers.",
   },
-  {
-    icon: Target,
-    title: "Innovation",
-    description:
-      "Continuously improving our platform with cutting-edge technology and user-centric features.",
-  },
-  {
-    icon: Award,
-    title: "Excellence",
-    description:
-      "Maintaining the highest standards in service delivery and customer satisfaction.",
-  },
-]
-
-const stats = [
-  { value: "5,000+", label: "Verified Sellers", detail: "Across all business sectors" },
-  { value: "47", label: "Counties Covered", detail: "Nationwide presence" },
-  { value: "50K+", label: "Products Listed", detail: "Diverse product catalog" },
-  { value: "KSh 2B+", label: "Trade Volume", detail: "Annual transaction value" },
-]
-
-const impact = [
   {
     icon: Handshake,
-    value: "15,000+",
-    label: "Business Partnerships",
-    description: "Successful connections made between sellers and buyers",
-  },
-  {
-    icon: Globe,
-    value: "47/47",
-    label: "Counties Reached",
-    description: "Complete nationwide coverage across all Kenyan counties",
-  },
-  {
-    icon: TrendingUp,
-    value: "KSh 5B+",
-    label: "Trade Facilitated",
-    description: "Total value of transactions processed through our platform",
-  },
-]
-
-const team = [
-  {
-    initials: "SK",
-    name: "Sarah Kimani",
-    role: "Founder & CEO",
-    bio: "Former McKinsey consultant with 15+ years in digital transformation and African market development.",
-    skills: ["Strategy", "Leadership"],
-  },
-  {
-    initials: "JM",
-    name: "James Mwangi",
-    role: "Chief Technology Officer",
-    bio: "Tech veteran with experience at Safaricom and iHub, specializing in scalable platforms and fintech solutions.",
-    skills: ["Technology", "Innovation"],
-  },
-  {
-    initials: "GW",
-    name: "Grace Wanjiku",
-    role: "Chief Operations Officer",
-    bio: "Operations expert with deep knowledge of Kenyan supply chains and logistics networks across all 47 counties.",
-    skills: ["Operations", "Logistics"],
+    title: "Better partnerships",
+    description: "We bring buyers and sellers together around straightforward, lasting business relationships.",
   },
 ]
 
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-background">
-      <main>
-        {/* Hero */}
-        <section className="bg-gradient-to-br from-enkaji-cream/60 via-background to-enkaji-cream/40 py-20 md:py-24">
-          <div className="container mx-auto px-4">
-            <div className="max-w-3xl">
-              <span className="enkaji-eyebrow mb-3 block">About Enkaji Trade Kenya</span>
-              <h1 className="font-display text-4xl font-bold tracking-tight text-foreground mb-6 leading-tight md:text-6xl">
-                Empowering Kenya's{" "}
-                <span className="text-enkaji-orange">Business Ecosystem</span>
+      <div>
+        <section className="bg-enkaji-ink text-enkaji-ivory">
+          <div className="container grid items-center gap-10 py-14 md:grid-cols-[1fr_0.92fr] md:gap-16 md:py-20">
+            <div className="animate-fade-in">
+              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-enkaji-orange">About Enkaji</p>
+              <h1 className="max-w-2xl text-balance font-display text-4xl font-semibold leading-tight tracking-tight md:text-6xl">
+                Good stock.<br />
+                <span className="text-enkaji-orange">Better connections.</span>
               </h1>
-              <p className="text-lg text-muted-foreground mb-8 leading-relaxed md:text-xl">
-                Connecting businesses across all 47 counties through Kenya's premier B2B
-                marketplace, fostering economic growth and sustainable partnerships.
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-enkaji-ivory/75 md:text-lg">
+                Enkaji Trade Kenya is a marketplace for surplus stock, clear terms and more confident trade. We help
+                businesses find the right goods and help sellers put their products in front of buyers across Kenya.
               </p>
-              <div className="flex flex-col gap-4 sm:flex-row">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Button asChild size="lg">
-                  <Link href="/sellers">
-                    Browse Sellers
-                    <ArrowRight className="h-5 w-5" />
-                  </Link>
+                  <Link href="/shop">Explore the marketplace <ArrowRight data-icon="inline-end" /></Link>
                 </Button>
-                <Button asChild size="lg" variant="outline" className="border-enkaji-orange/30 text-enkaji-orange hover:bg-enkaji-orange/5 bg-transparent">
-                  <Link href="/sell">Join as Seller</Link>
+                <Button asChild size="lg" variant="outline" className="border-enkaji-ivory/30 bg-transparent text-enkaji-ivory hover:bg-enkaji-ivory/10 hover:text-enkaji-ivory">
+                  <Link href="/sell">Start selling</Link>
                 </Button>
               </div>
-              <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3">
-                {["ISO 27001 Certified", "Kenya Bureau of Standards Approved", "Verified Sellers Only"].map((item) => (
-                  <div key={item} className="flex items-center gap-2 text-sm text-foreground/80">
-                    <CheckCircle className="h-4 w-4 flex-shrink-0 text-enkaji-orange" />
-                    {item}
-                  </div>
-                ))}
+              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-enkaji-ivory/70">
+                <span className="inline-flex items-center gap-2"><Check className="size-4 text-enkaji-orange" /> Trade with clarity</span>
+                <span className="inline-flex items-center gap-2"><MapPin className="size-4 text-enkaji-orange" /> Rooted in Kenya</span>
+              </div>
+            </div>
+            <div className="relative min-h-72 overflow-hidden md:min-h-[30rem]">
+              <Image
+                src="/about-marketplace.png"
+                alt="A Kenyan shopkeeper and customer discussing goods at a local business counter"
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 45vw"
+                className="object-cover"
+              />
+              <div className="absolute bottom-0 left-0 max-w-xs bg-background p-5 text-foreground sm:p-6">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-enkaji-orange">Trade that moves us</p>
+                <p className="mt-2 font-display text-lg font-semibold leading-snug">Every good deal starts with the right connection.</p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Story */}
-        <section className="bg-card py-20">
-          <div className="container mx-auto px-4">
-            <div className="max-w-3xl mx-auto">
-              <span className="enkaji-eyebrow mb-3 block">Our Story</span>
-              <h2 className="font-display text-3xl font-bold tracking-tight text-foreground mb-6 leading-tight md:text-4xl">
-                Building Kenya's Digital Commerce Future
-              </h2>
-              <div className="space-y-6 text-lg text-foreground/80 leading-relaxed">
-                <p>
-                  Founded in 2024, Enkaji Trade Kenya emerged from a vision to digitize and
-                  streamline business-to-business commerce across Kenya. We recognized the
-                  immense potential of Kenyan businesses and the need for a unified platform
-                  to connect sellers with buyers.
-                </p>
-                <p>
-                  Our platform bridges the gap between traditional commerce and digital
-                  innovation, providing businesses with the tools they need to expand their
-                  reach, increase efficiency, and build lasting partnerships across all 47
-                  counties.
-                </p>
-                <p>
-                  Today, we're proud to be Kenya's fastest-growing B2B marketplace,
-                  facilitating millions of shillings in trade monthly while supporting the
-                  growth of local businesses and contributing to Kenya's economic
-                  development.
-                </p>
-              </div>
-              <div className="mt-8 inline-flex items-center gap-3 rounded-2xl border border-border bg-background p-5 shadow-card">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-enkaji-orange/10">
-                  <TrendingUp className="h-6 w-6 text-enkaji-orange" />
-                </div>
-                <div>
-                  <div className="font-display font-bold text-foreground">300% Growth</div>
-                  <div className="text-sm text-muted-foreground">Year over year</div>
-                </div>
-              </div>
-            </div>
+        <section className="container grid gap-8 py-16 md:grid-cols-[0.7fr_1.3fr] md:gap-20 md:py-24">
+          <div>
+            <p className="enkaji-eyebrow">Our point of view</p>
+            <h2 className="mt-3 max-w-sm text-balance font-display text-3xl font-semibold leading-tight md:text-4xl">
+              Commerce works better when it feels human.
+            </h2>
+          </div>
+          <div className="max-w-2xl space-y-5 text-base leading-relaxed text-muted-foreground md:text-lg">
+            <p>
+              Finding the right supplier or buyer shouldn&apos;t depend on who you already know. Enkaji creates a shared
+              space where businesses can discover products, compare options and start a conversation.
+            </p>
+            <p>
+              We focus on the details that make trade easier: useful product information, clear expectations and tools
+              designed around the way real businesses buy and sell. The result is a more connected marketplace for
+              Kenya&apos;s business community.
+            </p>
           </div>
         </section>
 
-        {/* Stats */}
-        <section className="bg-enkaji-ink py-16">
-          <div className="container mx-auto px-4">
-            <div className="mb-10 text-center">
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-enkaji-orange/80">
-                By the numbers
-              </span>
+        <section className="border-y border-border bg-muted/60 py-16 md:py-20">
+          <div className="container">
+            <div className="mb-10 max-w-2xl">
+              <p className="enkaji-eyebrow">What guides us</p>
+              <h2 className="mt-3 text-balance font-display text-3xl font-semibold md:text-4xl">Trade, with a little more care.</h2>
             </div>
-            <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-              {stats.map((stat) => (
-                <div key={stat.label} className="text-center">
-                  <div className="font-display text-4xl font-bold text-enkaji-ivory mb-2 md:text-5xl">
-                    {stat.value}
-                  </div>
-                  <div className="font-semibold text-enkaji-ivory/90 mb-1">{stat.label}</div>
-                  <p className="text-sm text-enkaji-ivory/60">{stat.detail}</p>
-                </div>
+            <div className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-3">
+              {principles.map(({ icon: Icon, title, description }) => (
+                <article key={title} className="group bg-background p-6 transition-colors duration-300 hover:bg-card md:p-8">
+                  <Icon className="size-6 text-enkaji-orange transition-transform duration-300 group-hover:-translate-y-1" aria-hidden="true" />
+                  <h3 className="mt-8 font-display text-xl font-semibold">{title}</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                </article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Values */}
-        <section className="bg-background py-20">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <span className="enkaji-eyebrow mb-3 block">Our Values</span>
-              <h2 className="font-display text-3xl font-bold tracking-tight text-foreground mb-4 md:text-4xl">
-                What Drives Us Forward
-              </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                These core values guide every decision we make and every relationship we build
-              </p>
+        <section className="container py-16 md:py-24">
+          <div className="flex flex-col justify-between gap-8 border-b border-border pb-10 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <p className="enkaji-eyebrow">A marketplace for momentum</p>
+              <h2 className="mt-3 text-balance font-display text-3xl font-semibold md:text-4xl">From a listing to a lasting partnership.</h2>
             </div>
-
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-              {values.map((value) => (
-                <Card
-                  key={value.title}
-                  className="group border-border bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated"
-                >
-                  <CardContent className="p-8 text-center">
-                    <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-enkaji-orange/10 transition-colors duration-300 group-hover:bg-enkaji-orange">
-                      <value.icon className="h-8 w-8 text-enkaji-orange transition-colors duration-300 group-hover:text-white" />
-                    </div>
-                    <h3 className="font-display text-xl font-semibold text-foreground mb-4">{value.title}</h3>
-                    <p className="text-muted-foreground leading-relaxed">{value.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
+            <TrendingUp className="size-10 shrink-0 text-enkaji-orange" aria-hidden="true" />
+          </div>
+          <div className="grid gap-8 py-8 md:grid-cols-3">
+            <div><p className="font-display text-xl font-semibold">Discover</p><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Browse products and businesses across categories in one place.</p></div>
+            <div><p className="font-display text-xl font-semibold">Connect</p><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Reach out directly and get the details you need to make a decision.</p></div>
+            <div><p className="font-display text-xl font-semibold">Grow</p><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Build relationships that can take your business further.</p></div>
+          </div>
+          <div className="flex flex-col items-start justify-between gap-5 bg-enkaji-orange p-6 text-white sm:flex-row sm:items-center md:p-8">
+            <div>
+              <p className="font-display text-2xl font-semibold">Ready to make your next connection?</p>
+              <p className="mt-1 text-sm text-white/85">Find your place in Kenya&apos;s business marketplace.</p>
             </div>
+            <Button asChild variant="secondary" className="shrink-0 bg-background text-foreground hover:bg-background/90">
+              <Link href="/contact">Talk to our team <ArrowRight data-icon="inline-end" /></Link>
+            </Button>
           </div>
         </section>
-
-        {/* Impact */}
-        <section className="bg-muted py-20">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <span className="enkaji-eyebrow mb-3 block">Our Impact</span>
-              <h2 className="font-display text-3xl font-bold tracking-tight text-foreground mb-4 md:text-4xl">
-                Transforming Kenya's Business Landscape
-              </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Measurable results that demonstrate our commitment to Kenya's economic growth
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 mb-16 md:grid-cols-3">
-              {impact.map((item) => (
-                <Card key={item.label} className="border-border bg-card text-center shadow-card">
-                  <CardContent className="p-8">
-                    <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-enkaji-orange/10">
-                      <item.icon className="h-8 w-8 text-enkaji-orange" />
-                    </div>
-                    <div className="font-display text-3xl font-bold text-enkaji-orange mb-2">{item.value}</div>
-                    <div className="text-lg font-semibold text-foreground mb-2">{item.label}</div>
-                    <p className="text-muted-foreground">{item.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            <Card className="border-border bg-card p-8 shadow-card md:p-12">
-              <div className="max-w-3xl">
-                <span className="enkaji-eyebrow mb-3 block">Vision 2030</span>
-                <h3 className="font-display text-2xl font-bold tracking-tight text-foreground mb-6 md:text-3xl">
-                  Supporting Kenya's Vision 2030
-                </h3>
-                <p className="text-lg text-foreground/80 mb-6 leading-relaxed">
-                  Our platform directly contributes to Kenya's economic transformation
-                  agenda by digitizing trade, improving business efficiency, and creating
-                  opportunities for growth across all sectors.
-                </p>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  {[
-                    { title: "Digital Transformation", detail: "Helping businesses transition to digital commerce" },
-                    { title: "Job Creation", detail: "Supporting employment through business growth" },
-                    { title: "Economic Inclusion", detail: "Connecting rural and urban businesses" },
-                  ].map((item) => (
-                    <div key={item.title} className="flex items-start gap-3">
-                      <CheckCircle className="mt-0.5 h-6 w-6 flex-shrink-0 text-enkaji-orange" />
-                      <div>
-                        <div className="font-semibold text-foreground">{item.title}</div>
-                        <div className="text-muted-foreground">{item.detail}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Card>
-          </div>
-        </section>
-
-        {/* Team */}
-        <section className="bg-card py-20">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <span className="enkaji-eyebrow mb-3 block">Our Leadership</span>
-              <h2 className="font-display text-3xl font-bold tracking-tight text-foreground mb-4 md:text-4xl">
-                Meet the Visionaries
-              </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Experienced leaders driving Kenya's B2B commerce transformation
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 max-w-5xl mx-auto md:grid-cols-3">
-              {team.map((member) => (
-                <Card
-                  key={member.name}
-                  className="group border-border bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated"
-                >
-                  <CardContent className="p-8 text-center">
-                    <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-enkaji-orange/10 ring-4 ring-enkaji-orange/10 transition-colors duration-300 group-hover:ring-enkaji-orange/20">
-                      <span className="font-display text-2xl font-bold text-enkaji-orange">{member.initials}</span>
-                    </div>
-                    <h3 className="font-display text-xl font-semibold text-foreground mb-1">{member.name}</h3>
-                    <p className="font-semibold text-enkaji-orange mb-3">{member.role}</p>
-                    <p className="text-muted-foreground text-sm leading-relaxed mb-4">{member.bio}</p>
-                    <div className="flex justify-center gap-2">
-                      {member.skills.map((skill) => (
-                        <Badge key={skill} variant="secondary" className="rounded-full">
-                          {skill}
-                        </Badge>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* CTA */}
-        <section className="bg-enkaji-ink py-20">
-          <div className="container mx-auto px-4 text-center">
-            <div className="max-w-3xl mx-auto">
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-enkaji-orange/80 mb-4 block">
-                Get Started
-              </span>
-              <h2 className="font-display text-3xl font-bold tracking-tight text-enkaji-ivory mb-6 md:text-4xl">
-                Ready to Transform Your Business?
-              </h2>
-              <p className="text-xl text-enkaji-ivory/80 mb-8">
-                Join thousands of Kenyan businesses already growing with Enkaji Trade Kenya
-              </p>
-              <div className="flex flex-col justify-center gap-4 sm:flex-row">
-                <Button asChild size="lg">
-                  <Link href="/sell">
-                    Start Selling Today
-                    <ArrowRight className="h-5 w-5" />
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="border-enkaji-orange/50 bg-transparent text-enkaji-orange hover:bg-enkaji-orange/10"
-                >
-                  <Link href="/shop">Browse Products</Link>
-                </Button>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
+      </div>
       <WhatsAppButton />
     </div>
   )
