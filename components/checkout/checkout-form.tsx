@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { useCart } from "@/components/providers/cart-provider"
+import { ShippingOptions } from "@/components/checkout/shipping-options"
 import { calculateOrderTotals } from "@/hooks/use-order-totals"
 import { formatDualCurrency } from "@/lib/currency"
 import { ShieldCheck } from "lucide-react"
@@ -15,12 +16,23 @@ import { csrfFetch } from "@/lib/csrf-client"
 
 interface CheckoutFormProps {
   onDestinationChange?: (destination: { country: string; city: string; state: string }) => void
+  onShippingSelect?: (optionId: string, price: number) => void
+  selectedShippingId?: string
+  couponCode?: string
   shippingCost?: number
   discountAmount?: number
   insuranceEnabled?: boolean
 }
 
-export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAmount = 0, insuranceEnabled = false }: CheckoutFormProps) {
+export function CheckoutForm({
+  onDestinationChange,
+  onShippingSelect,
+  selectedShippingId = "",
+  couponCode = "",
+  shippingCost = 0,
+  discountAmount = 0,
+  insuranceEnabled = false,
+}: CheckoutFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [isLocating, setIsLocating] = useState(false)
   const [shippingCountry, setShippingCountry] = useState("Kenya")
@@ -34,6 +46,10 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
 
   const { state } = useCart()
   const { items: cartItems } = state
+  const shippingDestination = useMemo(
+    () => ({ country: shippingCountry, city: shippingCity, state: shippingState }),
+    [shippingCountry, shippingCity, shippingState],
+  )
 
   const { subtotal, tax, insurance, grandTotal } = calculateOrderTotals({
     items: cartItems,
@@ -52,6 +68,14 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (!selectedShippingId) {
+      toast({
+        title: "Choose a shipping method",
+        description: "Enter your city and select a delivery option before continuing.",
+        variant: "destructive",
+      })
+      return
+    }
     setIsLoading(true)
 
     const formData = new FormData(e.currentTarget)
@@ -74,7 +98,9 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
         price: item.price,
       })),
       shippingAddress,
-      selectedShippingOption: null,
+      selectedShippingOption: selectedShippingId,
+      couponCode,
+      insuranceEnabled,
       paymentMethod: "PAYSTACK",
     }
 
@@ -89,8 +115,6 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
 
       if (response.ok) {
         const data = await response.json()
-
-        sessionStorage.setItem('checkoutData', JSON.stringify(data.checkoutData))
 
         window.location.href = data.redirectUrl
         return
@@ -117,10 +141,12 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
 
   const handleCityChange = (value: string) => {
     setShippingCity(value)
+    onDestinationChange?.({ country: shippingCountry, city: value, state: shippingState })
   }
 
   const handleStateChange = (value: string) => {
     setShippingState(value)
+    onDestinationChange?.({ country: shippingCountry, city: shippingCity, state: value })
   }
 
   const handleZipChange = (value: string) => {
@@ -129,6 +155,7 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
 
   const handleCountryChange = (value: string) => {
     setShippingCountry(value)
+    onDestinationChange?.({ country: value, city: shippingCity, state: shippingState })
   }
 
   if (state.loading) {
@@ -372,6 +399,13 @@ export function CheckoutForm({ onDestinationChange, shippingCost = 0, discountAm
           </div>
         </CardContent>
       </Card>
+
+      <ShippingOptions
+        destination={shippingDestination}
+        cartItems={cartItems}
+        selectedShippingId={selectedShippingId}
+        onShippingSelect={(optionId, price) => onShippingSelect?.(optionId, price)}
+      />
 
       {/* Payment Method */}
       <Card className="rounded-2xl border border-border shadow-card">

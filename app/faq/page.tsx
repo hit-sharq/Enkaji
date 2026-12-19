@@ -4,11 +4,11 @@ import { FAQSection } from "@/components/faq/faq-section"
 export default function FAQPage() {
   return (
     <div className="min-h-screen">
-      <main className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <p className="enkaji-eyebrow mb-3">Support</p>
-            <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">
+          <div className="page-intro mb-12 text-center">
+            <p className="enkaji-eyebrow mb-3">Support / Enkaji Trade Kenya</p>
+            <h1 className="page-heading mb-4 font-display text-4xl font-semibold text-foreground md:text-5xl">
               Frequently Asked Questions
             </h1>
             <p className="text-lg text-muted-foreground">
@@ -18,7 +18,7 @@ export default function FAQPage() {
 
           <FAQSection />
         </div>
-      </main>
+      </div>
       <WhatsAppButton />
     </div>
   )

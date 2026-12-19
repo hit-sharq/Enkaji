@@ -168,10 +168,10 @@ export function Footer() {
                 <Link href="/faq" className="text-white/60 transition-colors hover:text-enkaji-orange">FAQ</Link>
               </li>
               <li>
-                <Link href="/shipping" className="text-white/60 transition-colors hover:text-enkaji-orange">Shipping Info</Link>
+                <Link href="/shipping-info" className="text-white/60 transition-colors hover:text-enkaji-orange">Shipping Info</Link>
               </li>
               <li>
-                <Link href="/returns" className="text-white/60 transition-colors hover:text-enkaji-orange">Returns & Refunds</Link>
+                <Link href="/returns-refunds" className="text-white/60 transition-colors hover:text-enkaji-orange">Returns & Refunds</Link>
               </li>
             </ul>
           </div>
@@ -184,7 +184,7 @@ export function Footer() {
             <div className="flex space-x-6">
               <Link href="/privacy" className="text-white/60 transition-colors hover:text-enkaji-orange">Privacy Policy</Link>
               <Link href="/terms" className="text-white/60 transition-colors hover:text-enkaji-orange">Terms of Service</Link>
-              <Link href="/cookies" className="text-white/60 transition-colors hover:text-enkaji-orange">Cookie Policy</Link>
+              <Link href="/privacy#cookies" className="text-white/60 transition-colors hover:text-enkaji-orange">Cookie Policy</Link>
             </div>
           </div>
           <div className="mt-4 flex flex-col items-center justify-between gap-2 text-xs text-white/40 md:flex-row">
