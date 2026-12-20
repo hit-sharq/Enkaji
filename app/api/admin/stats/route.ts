@@ -1,11 +1,20 @@
 export const dynamic = 'force-dynamic'
 
 import { NextResponse } from "next/server"
+import { auth } from "@clerk/nextjs/server"
+import { isUserAdmin } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 
 export async function GET() {
-  console.log('Admin stats API called')
-  
+  const { userId } = await auth()
+  if (!userId) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 })
+  }
+
+  if (!(await isUserAdmin(userId))) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+  }
+
   // Test DB connection first
   try {
     await prisma.$connect()
