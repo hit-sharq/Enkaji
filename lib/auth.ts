@@ -71,6 +71,7 @@ const PERMISSIONS = {
 } as const
 
 const userCache = new Map<string, { user: any; timestamp: number }>()
+const clerkUserCache = new Map<string, { user: User | null; timestamp: number }>()
 const circuitBreakerState = { failures: 0, lastFailure: 0, isOpen: false }
 const CACHE_TTL = 30000 // 30 seconds
 const CIRCUIT_BREAKER_THRESHOLD = 5
@@ -86,39 +87,48 @@ export async function getCurrentUser() {
     let user: User | null = null
     let lastError: Error | null = null
 
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      try {
-        user = await Promise.race([
-          currentUser(),
-          new Promise<never>(
-            (_, reject) => setTimeout(() => reject(new Error("Clerk API timeout")), 8000),
-          ),
-        ])
+    const clerkCacheKey = "__clerk_current_user__"
+    const clerkCached = clerkUserCache.get(clerkCacheKey)
+    if (!(clerkCached && now - clerkCached.timestamp < CACHE_TTL)) {
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          user = await Promise.race([
+            currentUser(),
+            new Promise<never>(
+              (_, reject) => setTimeout(() => reject(new Error("Clerk API timeout")), 8000),
+            ),
+          ])
 
-        circuitBreakerState.failures = 0
-        circuitBreakerState.isOpen = false
-        break
-      } catch (error) {
-        lastError = error as Error & { digest?: string }
+          circuitBreakerState.failures = 0
+          circuitBreakerState.isOpen = false
+          break
+        } catch (error) {
+          lastError = error as Error & { digest?: string }
 
-        if ((lastError as Error & { digest?: string }).digest === 'DYNAMIC_SERVER_USAGE' || lastError.message?.includes('headers')) {
-          return null
-        }
+          if ((lastError as Error & { digest?: string }).digest === 'DYNAMIC_SERVER_USAGE' || lastError.message?.includes('headers')) {
+            return null
+          }
 
-        if (attempt < 3) {
-          const delay = 500 * Math.pow(2, attempt - 1)
-          await new Promise((resolve) => setTimeout(resolve, delay))
+          if (attempt < 3) {
+            const delay = 500 * Math.pow(2, attempt - 1)
+            await new Promise((resolve) => setTimeout(resolve, delay))
+          }
         }
       }
-    }
 
-    if (!user && lastError) {
-      circuitBreakerState.failures++
-      circuitBreakerState.lastFailure = now
+      if (!user && lastError) {
+        circuitBreakerState.failures++
+        circuitBreakerState.lastFailure = now
 
-      if (circuitBreakerState.failures >= CIRCUIT_BREAKER_THRESHOLD) {
-        circuitBreakerState.isOpen = true
+        if (circuitBreakerState.failures >= CIRCUIT_BREAKER_THRESHOLD) {
+          circuitBreakerState.isOpen = true
+        }
       }
+
+      clerkUserCache.set(clerkCacheKey, { user, timestamp: now })
+      if (clerkUserCache.size > 1) clerkUserCache.clear()
+    } else {
+      user = clerkCached.user
     }
 
     if (!user) {
