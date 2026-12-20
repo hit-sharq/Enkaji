@@ -1,0 +1,9 @@
+{
+  "name": "@enkaji/admin",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 5001 --hostname 0.0.0.0",
+    "build": "prisma generate --schema ../../prisma/schema.prisma && next build",
+    "start": "next start --port 5001 --hostname 0.0.0.0"
+  }
+}
