@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/hooks/use-toast"
+import { csrfFetch } from "@/lib/csrf-client"
 
 interface ProductReviewFormBannerProps {
   productId: string
@@ -64,7 +65,7 @@ export function ProductReviewFormBanner({ productId, onReviewSubmitted, classNam
 
     setIsSubmitting(true)
     try {
-      const response = await fetch("/api/reviews", {
+      const response = await csrfFetch("/api/reviews", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
