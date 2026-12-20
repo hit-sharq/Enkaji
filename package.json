@@ -1,5 +1,8 @@
 {
   "name": "enkaji-trade-kenya",
+  "prisma": {
+    "schema": "prisma/schema.prisma"
+  },
   "scripts": {
     "build": "prisma generate && next build",
     "dev": "next dev --port 5000 --hostname 0.0.0.0",
