@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { ReviewCard } from "./review-card"
 import { ReviewSummary } from "./review-summary"
 import { Search, Filter, ChevronLeft, ChevronRight } from "lucide-react"
+import { csrfFetch } from "@/lib/csrf-client"
 
 interface Review {
   id: string
@@ -103,7 +104,7 @@ export function ReviewList({
 
   const handleHelpful = async (reviewId: string) => {
     try {
-      const response = await fetch(`/api/reviews/${reviewId}/helpful`, {
+      const response = await csrfFetch(`/api/reviews/${reviewId}/helpful`, {
         method: "POST",
       })
 
@@ -128,7 +129,7 @@ export function ReviewList({
 
   const handleReport = async (reviewId: string) => {
     try {
-      const response = await fetch(`/api/reviews/${reviewId}/report`, {
+      const response = await csrfFetch(`/api/reviews/${reviewId}/report`, {
         method: "POST",
       })
 
