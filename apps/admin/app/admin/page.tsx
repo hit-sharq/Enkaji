@@ -1,63 +1,81 @@
+import { redirect } from "next/navigation"
+import { auth } from "@clerk/nextjs/server"
+import { AdminDashboard } from "@/components/dashboard/admin-dashboard"
+import { isUserAdmin } from "@/lib/auth"
+import { Button } from "@/components/ui/button"
+import { ArrowLeft, Truck, Tag, Wallet } from "lucide-react"
+import Link from "next/link"
 import { db } from "@/lib/db"
-import { requireAdmin } from "@/lib/auth"
 
-export const dynamic = "force-dynamic"
+export default async function AdminPage() {
+  const { userId } = await auth()
+  const marketplaceUrl = process.env.NEXT_PUBLIC_MARKETPLACE_URL || "https://enkaji.vercel.app"
 
-export default async function AdminDashboardPage() {
-  await requireAdmin()
+  if (!userId) {
+    redirect("/sign-in")
+  }
 
-  const [usersCount, productsCount, ordersCount] = await Promise.all([
-    db.user.count(),
-    db.product.count().catch(() => 0),
-    db.order.count().catch(() => 0),
-  ])
+  const isAdmin = await isUserAdmin(userId)
 
-  const stat = (label: string, value: number | string, desc: string) => (
-    <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
-      <div className="flex flex-row items-center justify-between">
-        <dt className="text-sm font-medium text-foreground">{label}</dt>
-        <dd className="text-2xl font-bold text-foreground">{value}</dd>
-      </div>
-      <p className="mt-2 text-xs text-muted-foreground">{desc}</p>
-    </div>
-  )
+  if (!isAdmin) {
+    redirect(new URL("/dashboard", marketplaceUrl).toString())
+  }
+
+  // Get the current user with all required fields
+  const currentUser = await db.user.findUnique({
+    where: { clerkId: userId },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      role: true,
+      imageUrl: true,
+    },
+  })
+
+  if (!currentUser) {
+    redirect("/sign-in")
+  }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-semibold text-foreground">Dashboard</h1>
-        <p className="text-muted-foreground">Manage your marketplace from here.</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {stat("Total Users", usersCount, "Registered accounts")}
-        {stat("Products", productsCount, "Active listings")}
-        {stat("Orders", ordersCount, "Total orders placed")}
-      </div>
-
-      <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
-        <h2 className="text-sm font-medium text-foreground mb-4">Quick actions</h2>
-        <div className="flex flex-wrap gap-3">
-          <a
-            href="/admin/users"
-            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            View users
-          </a>
-          <a
-            href="/admin/orders"
-            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            View orders
-          </a>
-          <a
-            href="/admin/payouts"
-            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            Manage payouts
-          </a>
+    <div className="container mx-auto px-4 py-8">
+      <div className="mb-6">
+          <Link href={`${marketplaceUrl}/dashboard`}>
+            <Button variant="outline" className="mb-4 border-enkaji-orange/50 text-enkaji-orange hover:bg-enkaji-orange/10">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Dashboard
+            </Button>
+          </Link>
         </div>
+        <div className="mb-8 flex items-start justify-between">
+          <div>
+            <p className="enkaji-eyebrow mb-2 block">Admin</p>
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground mb-2">Admin Dashboard</h1>
+            <p className="text-muted-foreground">Manage users, products, and monitor platform performance</p>
+          </div>
+          <div className="flex gap-2 flex-wrap justify-end">
+            <Link href="/admin/lumyn">
+              <Button variant="outline" className="gap-2 border-enkaji-orange/50 text-enkaji-orange hover:bg-enkaji-orange/10">
+                <Truck className="w-4 h-4" />
+                Lumyn Flow
+              </Button>
+            </Link>
+            <Link href="/admin/payouts">
+              <Button variant="outline" className="gap-2 border-enkaji-orange/50 text-enkaji-orange hover:bg-enkaji-orange/10">
+                <Wallet className="w-4 h-4" />
+                Payouts
+              </Button>
+            </Link>
+            <Link href="/admin/coupons">
+              <Button variant="outline" className="gap-2 border-enkaji-orange/50 text-enkaji-orange hover:bg-enkaji-orange/10">
+                <Tag className="w-4 h-4" />
+                Coupons
+              </Button>
+            </Link>
+          </div>
       </div>
+      <AdminDashboard user={currentUser} />
     </div>
   )
 }
