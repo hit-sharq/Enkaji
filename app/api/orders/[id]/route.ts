@@ -116,55 +116,9 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       },
     })
 
-    // If order is completed, process seller payouts
-    if (status === "DELIVERED") {
-      await processSellerPayouts(updatedOrder)
-    }
-
     return NextResponse.json(updatedOrder)
   } catch (error) {
     const { error: errorMessage, statusCode } = handleApiError(error)
     return NextResponse.json({ error: errorMessage }, { status: statusCode })
-  }
-}
-
-async function processSellerPayouts(order: any) {
-  const PLATFORM_COMMISSION_RATE = 0.05 // 5%
-  const PAYMENT_PROCESSING_FEE_RATE = 0.029 // 2.9%
-  const PAYMENT_PROCESSING_FIXED_FEE = 30 // KES 30
-
-  // Group order items by seller
-  const sellerItems = new Map()
-
-  for (const item of order.items) {
-    const sellerId = item.product.sellerId
-    if (!sellerItems.has(sellerId)) {
-      sellerItems.set(sellerId, [])
-    }
-    sellerItems.get(sellerId).push(item)
-  }
-
-  // Create payout records for each seller
-  for (const [sellerId, items] of sellerItems) {
-    const grossAmount = items.reduce((sum: number, item: any) => sum + item.price * item.quantity, 0)
-    const platformFee = grossAmount * PLATFORM_COMMISSION_RATE
-    const processingFee = grossAmount * PAYMENT_PROCESSING_FEE_RATE + PAYMENT_PROCESSING_FIXED_FEE
-    const netAmount = grossAmount - platformFee - processingFee
-
-    await prisma.sellerPayout.create({
-      data: {
-        sellerId,
-        orderId: order.id,
-        amount: netAmount,
-        grossAmount,
-        platformFee,
-        processingFee,
-        status: "PENDING",
-        recipientDetails: JSON.stringify({
-          method: "MPESA",
-          phone: "+254700000000" // Placeholder - should get from seller profile
-        })
-      },
-    })
   }
 }

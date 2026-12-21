@@ -14,6 +14,13 @@ export interface PaystackTransactionInit {
   reference: string
   callback_url: string
   metadata?: Record<string, any>
+  // Split payment: send part of funds directly to seller's subaccount
+  subaccount?: string
+  split?: Array<{
+    subaccount: string
+    share: number // percentage share for the subaccount (e.g. 95 = 95%)
+  }>
+  bearer?: string // who bears Paystack fees: 'account' | 'subaccount'
 }
 
 export interface PaystackTransactionVerify {
@@ -43,6 +50,42 @@ export interface PaystackTransactionVerify {
     metadata: any
     log: number
     fees_split: null
+    split?: {
+      total: number
+      subaccounts: Array<{
+        subaccount: string
+        share: number
+        primary: boolean
+        liability_bearer: string
+      }>
+    }
+  }
+}
+
+export interface PaystackSubaccount {
+  business_name: string
+  bank_code: string
+  account_number: string
+  account_name: string
+  percentage_charge?: number // platform's cut %
+  metadata?: Record<string, any>
+}
+
+export interface PaystackSubaccountResponse {
+  status: boolean
+  message: string
+  data: {
+    id: number
+    domain: string
+    business_name: string
+    bank_code: string
+    account_number: string
+    account_name: string
+    percentage_charge: number
+    subaccount_code: string
+    created_at: string
+    updated_at: string
+    metadata: any
   }
 }
 
@@ -135,6 +178,9 @@ export class PaystackService {
         reference: data.reference,
         callback_url: data.callback_url,
         metadata: data.metadata,
+        subaccount: data.subaccount,
+        split: data.split,
+        bearer: data.bearer,
       }),
     })
 
@@ -162,7 +208,75 @@ export class PaystackService {
       data: {
         authorization_url: result.data.authorization_url,
         access_code: result.data.access_code,
-        reference: result.data.reference,
+        reference: data.reference,
+      },
+    }
+  }
+
+  /**
+   * Create a Paystack Subaccount for a seller.
+   * Funds can be split directly to this subaccount at checkout.
+   */
+  async createSubaccount(data: PaystackSubaccount): Promise<{
+    status: boolean
+    message: string
+    data: {
+      id: number
+      subaccount_code: string
+      business_name: string
+      bank_code: string
+      account_number: string
+      account_name: string
+      percentage_charge: number
+    }
+  }> {
+    this.validateCredentials()
+
+    const response = await fetch(`${this.config.baseUrl}/subaccount`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${this.config.secretKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        business_name: data.business_name,
+        bank_code: data.bank_code,
+        account_number: data.account_number,
+        account_name: data.account_name,
+        percentage_charge: data.percentage_charge,
+        metadata: data.metadata,
+      }),
+    })
+
+    const responseText = await response.text()
+    console.log('[Paystack] Create subaccount response:', response.status, responseText.substring(0, 500))
+
+    if (!response.ok) {
+      throw new Error(`Paystack create subaccount failed (${response.status}): ${responseText.substring(0, 200)}`)
+    }
+
+    let result: any
+    try {
+      result = JSON.parse(responseText)
+    } catch {
+      throw new Error('Paystack create subaccount failed: Invalid JSON response')
+    }
+
+    if (!result.status) {
+      throw new Error(`Paystack create subaccount failed: ${result.message || 'Unknown error'}`)
+    }
+
+    return {
+      status: result.status,
+      message: result.message,
+      data: {
+        id: result.data.id,
+        subaccount_code: result.data.subaccount_code,
+        business_name: result.data.business_name,
+        bank_code: result.data.bank_code,
+        account_number: result.data.account_number,
+        account_name: result.data.account_name,
+        percentage_charge: result.data.percentage_charge,
       },
     }
   }
