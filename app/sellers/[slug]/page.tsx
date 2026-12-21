@@ -11,6 +11,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { db } from "@/lib/db"
+import { SellerVerificationBadges } from "@/components/seller/verification/badges"
 
 async function getSellerBySlug(slug: string) {
   const sellerProfile = await db.sellerProfile.findUnique({
@@ -86,12 +87,7 @@ export default async function SellerStorePage({ params }: { params: { slug: stri
                 </div>
                 <div className="min-w-0 pb-1">
                   <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                    {isVerified && (
-                      <Badge className="gap-1 rounded-full border border-enkaji-orange/20 bg-enkaji-orange/10 text-xs text-enkaji-orange hover:bg-enkaji-orange/10">
-                        <BadgeCheck className="h-3.5 w-3.5" />
-                        Verified seller
-                      </Badge>
-                    )}
+                    <SellerVerificationBadges sellerProfile={seller.sellerProfile ?? undefined} />
                   </div>
                   <h1 className="font-display text-xl font-semibold tracking-tight text-foreground sm:text-3xl">
                     {businessName}

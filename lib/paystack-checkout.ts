@@ -33,9 +33,13 @@ export async function settlePaystackCheckout(transaction: VerifiedTransaction) {
   const shippingAddress = { ...savedAddress }
   delete shippingAddress.__checkoutAdjustment
   const items = checkoutSession.items as Array<{
-    productId: string
+    productId?: string
+    serviceId?: string
     quantity: number
     price: number
+    sellerId?: string
+    providerId?: string
+    type?: "GOOD" | "SERVICE"
   }>
 
   // Commission bookkeeping: platform never holds funds, but we record what was earned
@@ -76,19 +80,41 @@ export async function settlePaystackCheckout(transaction: VerifiedTransaction) {
       })
 
       for (const item of items) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { inventory: { decrement: item.quantity } },
-        })
-        await tx.orderItem.create({
-          data: {
-            orderId: order.id,
-            productId: item.productId,
-            quantity: item.quantity,
-            price: item.price,
-            total: item.price * item.quantity,
-          },
-        })
+        if (item.type === "SERVICE") {
+          // Create service booking instead of order item
+          await tx.booking.create({
+            data: {
+              serviceId: item.serviceId!,
+              providerId: item.providerId!,
+              customerId: checkoutSession.userId,
+              date: new Date(),
+              timeSlot: "as scheduled",
+              status: "CONFIRMED",
+              duration: 60,
+              customerName: "",
+              customerPhone: "",
+              price: item.price,
+              total: item.price * item.quantity,
+              paymentStatus: "PAID",
+              paymentMethod: "PAYSTACK",
+              confirmedAt: new Date(),
+            },
+          })
+        } else {
+          await tx.product.update({
+            where: { id: item.productId! },
+            data: { inventory: { decrement: item.quantity } },
+          })
+          await tx.orderItem.create({
+            data: {
+              orderId: order.id,
+              productId: item.productId!,
+              quantity: item.quantity,
+              price: item.price,
+              total: item.price * item.quantity,
+            },
+          })
+        }
       }
 
       if (adjustment?.couponCode) {
@@ -101,7 +127,12 @@ export async function settlePaystackCheckout(transaction: VerifiedTransaction) {
       await tx.cartItem.deleteMany({
         where: {
           userId: checkoutSession.userId,
-          productId: { in: items.map((item) => item.productId) },
+          productId: {
+            in: items
+              .filter((item) => item.type !== "SERVICE")
+              .map((item) => item.productId)
+              .filter((id): id is string => !!id),
+          },
         },
       })
       await tx.checkoutSession.delete({ where: { id: checkoutSession.id } })

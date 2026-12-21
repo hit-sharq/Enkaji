@@ -23,20 +23,26 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { items, shippingAddress, selectedShippingOption, couponCode, insuranceEnabled } = body
+    const { items, services, shippingAddress, selectedShippingOption, couponCode, insuranceEnabled } = body
 
-    if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
-      return NextResponse.json({ error: "Your cart is empty or contains too many items" }, { status: 400 })
+    if ((!Array.isArray(items) || items.length === 0) && (!Array.isArray(services) || services.length === 0)) {
+      return NextResponse.json({ error: "Your cart is empty" }, { status: 400 })
+    }
+    if (items.length > 100 || services.length > 50) {
+      return NextResponse.json({ error: "Your cart contains too many items" }, { status: 400 })
     }
     if (!shippingAddress || typeof shippingAddress !== "object") {
       return NextResponse.json({ error: "Shipping address is required" }, { status: 400 })
     }
 
-    const normalizedItems: Array<{ productId: string; quantity: number; price: number; sellerId: string }> = []
+    const normalizedItems: Array<{ productId: string; quantity: number; price: number; sellerId: string; type: "GOOD" }> = []
+    const normalizedServices: Array<{ serviceId: string; quantity: number; price: number; providerId: string; type: "SERVICE" }> = []
     const seenProductIds = new Set<string>()
+    const seenServiceIds = new Set<string>()
     let totalWeight = 0
     let subtotal = 0
 
+    // Validate goods
     for (const item of items) {
       const productId = typeof item?.productId === "string" ? item.productId : ""
       const quantity = Number(item?.quantity)
@@ -57,15 +63,39 @@ export async function POST(request: Request) {
       }
 
       const price = Number(product.price)
-      normalizedItems.push({ productId, quantity, price, sellerId: product.sellerId })
+      normalizedItems.push({ productId, quantity, price, sellerId: product.sellerId, type: "GOOD" })
       totalWeight += (product.weight ? Number(product.weight) : 1) * quantity
       subtotal += price * quantity
     }
 
-    // Collect unique seller IDs and fetch their payout profiles
-    const sellerIds = [...new Set(normalizedItems.map((item) => item.sellerId))]
+    // Validate services
+    for (const svc of services) {
+      const serviceId = typeof svc?.serviceId === "string" ? svc.serviceId : ""
+      const quantity = Number(svc?.quantity)
+      if (!serviceId || seenServiceIds.has(serviceId) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+        return NextResponse.json({ error: "One or more services are invalid" }, { status: 400 })
+      }
+      seenServiceIds.add(serviceId)
+
+      const service = await prisma.service.findUnique({
+        where: { id: serviceId },
+        select: { price: true, isActive: true, providerId: true },
+      })
+      if (!service || !service.isActive) {
+        return NextResponse.json({ error: "A service in your cart is no longer available" }, { status: 400 })
+      }
+
+      const price = Number(service.price)
+      normalizedServices.push({ serviceId, quantity, price, providerId: service.providerId, type: "SERVICE" })
+      subtotal += price * quantity
+    }
+
+    // Collect all payees (goods sellers + service providers)
+    const payeeIds = [
+      ...new Set([...normalizedItems.map((i) => i.sellerId), ...normalizedServices.map((s) => s.providerId)]),
+    ]
     const sellerProfiles = await prisma.sellerProfile.findMany({
-      where: { userId: { in: sellerIds } },
+      where: { userId: { in: payeeIds } },
       select: {
         userId: true,
         businessName: true,
@@ -78,23 +108,22 @@ export async function POST(request: Request) {
 
     const sellerProfileMap = new Map(sellerProfiles.map((p) => [p.userId, p]))
 
-    // Every seller must have a verified Paystack subaccount so funds split directly to them
-    // (platform never holds custody of seller money)
+    // Every payee must have a verified Paystack subaccount
     const missingSubaccount: string[] = []
-    for (const sellerId of sellerIds) {
-      const profile = sellerProfileMap.get(sellerId)
+    for (const payeeId of payeeIds) {
+      const profile = sellerProfileMap.get(payeeId)
       if (!profile || !profile.subaccountVerified || !profile.paystackSubaccountCode) {
-        missingSubaccount.push(sellerId)
+        missingSubaccount.push(payeeId)
       }
     }
     if (missingSubaccount.length > 0) {
       return NextResponse.json({
-        error: "Some sellers have not completed payout setup. Please contact support or try again later.",
+        error: "Some sellers/service providers have not completed payout setup.",
         missingSellers: missingSubaccount,
       }, { status: 400 })
     }
 
-    // Build per-seller split data
+    // Build per-payee split data (goods + services combined)
     const sellerSplits = new Map<string, SellerSplit>()
     for (const item of normalizedItems) {
       const existing = sellerSplits.get(item.sellerId) || {
@@ -105,6 +134,16 @@ export async function POST(request: Request) {
       }
       existing.itemSubtotal += item.price * item.quantity
       sellerSplits.set(item.sellerId, existing)
+    }
+    for (const svc of normalizedServices) {
+      const existing = sellerSplits.get(svc.providerId) || {
+        sellerId: svc.providerId,
+        subaccountCode: sellerProfileMap.get(svc.providerId)!.paystackSubaccountCode!,
+        itemSubtotal: 0,
+        commissionPercent: sellerProfileMap.get(svc.providerId)!.platformCommissionPercent ?? PLATFORM_DEFAULT_COMMISSION_PERCENT,
+      }
+      existing.itemSubtotal += svc.price * svc.quantity
+      sellerSplits.set(svc.providerId, existing)
     }
 
     const country = String(shippingAddress.country || "Kenya")
@@ -167,7 +206,7 @@ export async function POST(request: Request) {
     const checkoutSession = await prisma.checkoutSession.create({
       data: {
         userId: user.id,
-        items: normalizedItems,
+        items: [...normalizedItems, ...normalizedServices],
         shippingAddress: addressWithCheckoutDetails,
         subtotal,
         tax: 0,
