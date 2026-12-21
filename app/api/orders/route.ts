@@ -77,7 +77,7 @@ export async function POST(request: Request) {
           shipping: shippingCost,
           total: grandTotal,
           shippingAddress,
-          paymentMethod: paymentMethod || "PESAPAL",
+          paymentMethod: paymentMethod || "PAYSTACK",
           status: "PENDING",
           paymentStatus: "PENDING",
         },

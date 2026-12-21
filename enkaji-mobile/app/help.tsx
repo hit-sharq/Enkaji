@@ -36,11 +36,11 @@ const FAQS = [
   },
   {
     q: 'How are payments processed?',
-    a: 'Payments go through PesaPal which supports M-Pesa, Airtel Money, and major credit/debit cards.',
+    a: 'Payments go through Paystack which supports M-Pesa, Airtel Money, and major credit/debit cards.',
   },
   {
     q: 'Is my payment information safe?',
-    a: 'Yes. We use PesaPal — a PCI-DSS compliant payment processor. We never store your card details.',
+    a: 'Yes. We use Paystack — a PCI-DSS compliant payment processor. We never store your card details.',
   },
 ]
 

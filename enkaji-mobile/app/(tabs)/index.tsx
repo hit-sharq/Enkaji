@@ -341,7 +341,7 @@ export default function HomeScreen() {
           <Text style={styles.sectionTitle}>Why Enkaji?</Text>
           <View style={styles.valueGrid}>
             {[
-              { icon: 'shield', title: 'Secure Payments', desc: 'Protected by Pesapal & escrow', color: '#10B981' },
+              { icon: 'shield', title: 'Secure Payments', desc: 'Protected by Paystack & escrow', color: '#10B981' },
               { icon: 'briefcase', title: 'Local expertise', desc: 'Find services for everyday needs', color: '#3B82F6' },
               { icon: 'tag', title: 'Clearance stock', desc: 'Discover limited seller listings', color: '#F36A1B' },
               { icon: 'shopping-bag', title: 'Useful goods', desc: 'Browse products from local sellers', color: Colors.primary },

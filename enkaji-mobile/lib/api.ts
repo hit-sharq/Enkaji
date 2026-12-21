@@ -182,9 +182,9 @@ class ApiClient {
     return response.data
   }
 
-  // Get payment status
-  async getPaymentStatus(merchantReference: string) {
-    const response = await this.client.get(`/api/pesapal/order-status?reference=${merchantReference}`)
+  // Get payment status (Paystack)
+  async getPaymentStatus(reference: string) {
+    const response = await this.client.get(`/api/paystack/verify?reference=${reference}`)
     return response.data
   }
 

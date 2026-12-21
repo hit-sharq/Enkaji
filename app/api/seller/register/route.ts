@@ -4,7 +4,7 @@ import { db } from "@/lib/db"
 import { handleApiError } from "@/lib/errors"
 import { generateUniqueSlug } from "@/lib/slug"
 import { sendEmail, sellerRegistrationEmail } from "@/lib/email"
-import { pesapalService } from "@/lib/pesapal"
+import { paystackService } from "@/lib/paystack"
 import { appConfig } from "@/lib/app-config"
 import { getSellerSubscription, isSubscriptionActive } from "@/lib/subscription"
 import { getSubscriptionPeriodEnd, SUBSCRIPTION_PLANS, type SubscriptionPlanType } from "@/lib/subscription-plans"
@@ -62,24 +62,12 @@ export async function POST(req: NextRequest) {
       }
 
       if (existingSubscription.status === "UNPAID") {
-        const payment = await db.pesapalPayment.findFirst({
-          where: {
-            userId: user.id,
-            OR: [
-              { orderId: existingSubscription.id },
-              { orderId: { startsWith: `SUB-${existingSubscription.id}-` } },
-              { pesapalMerchantRef: { startsWith: `SUB-${existingSubscription.id}-` } },
-            ],
-          },
-          orderBy: { createdAt: "desc" },
-        })
-
         return NextResponse.json({
           success: false,
           message: "Payment pending. Please complete payment to activate your seller account.",
           requiresPayment: true,
           redirectUrl: `${appConfig.APP_URL}/seller/subscription?payment=pending`,
-          trackingId: payment?.pesapalTrackingId,
+          trackingId: null,
         })
       }
     }
@@ -149,45 +137,33 @@ export async function POST(req: NextRequest) {
     )
 
     if (!isFreePlan) {
-      const orderData = {
-        id: `SUB-${subscription.id}-${Date.now()}`,
+      const paymentReference = `SUB-${subscription.id}-${Date.now()}`
+      const callbackUrl = new URL("/seller/subscription?payment=pending", appConfig.APP_URL)
+
+      const paystackResponse = await paystackService.initializeTransaction({
+        email: user.email,
+        amount: Math.round(selectedPlan.price * 100),
         currency: "KES",
-        amount: selectedPlan.price,
-        description: `${selectedPlan.name} Subscription — ${appConfig.APP_FULL_NAME}`,
-        callback_url: `${appConfig.APP_URL}/api/pesapal/callback`,
-        billing_address: {
-          email_address: user.email,
-          phone_number: phoneNumber,
-          country_code: "KE",
-          first_name: user.firstName || "",
-          last_name: user.lastName || "",
-          line_1: "",
-          city: "Nairobi",
-          state: "Nairobi",
-          postal_code: "",
-          zip_code: "",
-        },
-      }
-
-      const pesapalResponse = await pesapalService.submitOrder(orderData)
-
-      await db.pesapalPayment.create({
-        data: {
-          orderId: pesapalResponse.merchant_reference,
-          userId: user.id,
-          amount: selectedPlan.price,
+        reference: paymentReference,
+        callback_url: callbackUrl.toString(),
+        metadata: {
+          subscriptionId: subscription.id,
+          plan,
+          customerEmail: user.email,
           currency: "KES",
-          pesapalTrackingId: pesapalResponse.order_tracking_id,
-          pesapalMerchantRef: pesapalResponse.merchant_reference,
-          paymentMethod: "CARD",
-          status: "PENDING",
+          amount: selectedPlan.price,
+          phoneNumber: phoneNumber,
         },
       })
+
+      if (!paystackResponse.data.authorization_url) {
+        throw new Error("Payment provider did not return a checkout URL")
+      }
 
       await db.sellerSubscription.update({
         where: { id: subscription.id },
         data: {
-          pesapalSubscriptionId: pesapalResponse.order_tracking_id,
+          pesapalSubscriptionId: paystackResponse.data.reference,
         },
       })
 
@@ -197,8 +173,8 @@ export async function POST(req: NextRequest) {
         sellerProfile,
         isExisting: false,
         requiresPayment: true,
-        redirectUrl: pesapalResponse.redirect_url || `${appConfig.APP_URL}/seller/subscription?payment=pending`,
-        trackingId: pesapalResponse.order_tracking_id,
+        redirectUrl: paystackResponse.data.authorization_url,
+        trackingId: paystackResponse.data.reference,
       })
     }
 
