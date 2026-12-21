@@ -1,24 +1,34 @@
-import type { Metadata } from "next"
-import { Inter } from "next/font/google"
+import type { Metadata, Viewport } from "next"
+import type { ReactNode } from "react"
 import { ClerkProvider } from "@clerk/nextjs"
-import "./globals.css"
+import { Inter, Sora } from "next/font/google"
+import "../../../app/globals.css"
 
-const inter = Inter({ subsets: ["latin"] })
+const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-sans" })
+const sora = Sora({ subsets: ["latin"], display: "swap", variable: "--font-display" })
 
 export const metadata: Metadata = {
   title: "Enkaji Admin",
-  description: "Enkaji Trade admin subsite",
+  description: "Secure operations portal for the Enkaji marketplace.",
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+}
+
+export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <ClerkProvider>
-      <html lang="en">
-        <body className={inter.className}>{children}</body>
+    <ClerkProvider
+      signInUrl="/sign-in"
+      signUpUrl="https://enkaji.vercel.app/sign-up"
+      afterSignInUrl="/"
+      afterSignUpUrl="/"
+    >
+      <html lang="en" className={`${inter.variable} ${sora.variable} bg-background`}>
+        <body className="font-sans antialiased">
+          <main className="min-h-screen">{children}</main>
+        </body>
       </html>
     </ClerkProvider>
   )
