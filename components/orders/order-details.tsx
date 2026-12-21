@@ -1,14 +1,23 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, Package, User, CreditCard, Loader2 } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import {
+  ArrowLeft,
+  Package,
+  User,
+  CreditCard,
+  Loader2,
+  Building2,
+} from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { csrfFetch } from "@/lib/csrf-client"
 import { useToast } from "@/hooks/use-toast"
+import { InputOtpGroup } from "@/components/ui/otp-input"
 
 interface OrderItem {
   id: string
@@ -33,10 +42,19 @@ interface OrderItem {
 interface Order {
   id: string
   status: string
+  paymentStatus: string
   total: number
   createdAt: string
   updatedAt: string
   trackingNumber?: string | null
+  deliveryOtp?: string | null
+  transportMode?: string | null
+  carrierName?: string | null
+  vehiclePlate?: string | null
+  driverOrConductorPhone?: string | null
+  waybillPhotoUrl?: string | null
+  deliveredAt?: string | null
+  sellerContactUnlocked?: boolean
   user: {
     firstName: string | null
     lastName: string | null
@@ -57,6 +75,9 @@ export function OrderDetails({ orderId, userId }: OrderDetailsProps) {
   const router = useRouter()
   const { toast } = useToast()
   const [isCancelling, setIsCancelling] = useState(false)
+  const [confirmingDelivery, setConfirmingDelivery] = useState(false)
+  const [deliveryOtpInput, setDeliveryOtpInput] = useState("")
+  const [deliveryConfirmed, setDeliveryConfirmed] = useState(false)
 
   useEffect(() => {
     fetchOrderDetails()
@@ -95,6 +116,44 @@ export function OrderDetails({ orderId, userId }: OrderDetailsProps) {
         return "bg-muted text-muted-foreground"
     }
   }
+
+  const confirmDelivery = async () => {
+    if (!deliveryOtpInput || !/^\d{4}$/.test(deliveryOtpInput)) {
+      toast({
+        title: "Invalid OTP",
+        description: "Please enter the 4-digit delivery PIN",
+        variant: "destructive",
+      })
+      return
+    }
+    setConfirmingDelivery(true)
+    try {
+      if (!order) return
+      const res = await csrfFetch(`/api/orders/${order.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "DELIVERED", deliveryOtp: deliveryOtpInput }),
+      })
+      if (res.ok) {
+        setDeliveryConfirmed(true)
+        toast({ title: "Delivered", description: "Order marked as delivered. Thank you!" })
+        router.refresh()
+      } else {
+        const data = await res.json()
+        toast({
+          title: "Failed",
+          description: data.error || "Could not confirm delivery",
+          variant: "destructive",
+        })
+      }
+    } catch {
+      toast({ title: "Error", description: "Network error", variant: "destructive" })
+    } finally {
+      setConfirmingDelivery(false)
+    }
+  }
+
+  const isPaid = order ? order.paymentStatus === "PAID" || order.status !== "PENDING" : false
 
   if (isLoading) {
     return (
@@ -135,43 +194,48 @@ export function OrderDetails({ orderId, userId }: OrderDetailsProps) {
         </Badge>
       </div>
 
-       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-         {/* Order Information */}
-         <div className="lg:col-span-2 space-y-6">
-           {/* Cancel Order Button (for pending orders) */}
-            {order.status === "PENDING" && (
-              <div className="mb-6">
-                <Button
-                  onClick={async () => {
-                    if (!window.confirm('Are you sure you want to cancel this order?')) return
-                    setIsCancelling(true)
-                    try {
-                      const res = await csrfFetch(`/api/orders/${order.id}`, {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ status: "CANCELLED" }),
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Order Information */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Cancel Order Button (for pending orders) */}
+          {order.status === "PENDING" && (
+            <div className="mb-6">
+              <Button
+                onClick={async () => {
+                  if (!window.confirm("Are you sure you want to cancel this order?")) return
+                  setIsCancelling(true)
+                  try {
+                    const res = await csrfFetch(`/api/orders/${order.id}`, {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ status: "CANCELLED" }),
+                    })
+                    if (res.ok) {
+                      toast({ title: "Order cancelled", description: "Your order has been cancelled." })
+                      router.refresh()
+                    } else {
+                      const data = await res.json()
+                      toast({
+                        title: "Failed",
+                        description: data.error || "Could not cancel order",
+                        variant: "destructive",
                       })
-                      if (res.ok) {
-                        toast({ title: "Order cancelled", description: "Your order has been cancelled." })
-                        router.refresh()
-                      } else {
-                        const data = await res.json()
-                        toast({ title: "Failed", description: data.error || "Could not cancel order", variant: "destructive" })
-                      }
-                    } catch {
-                      toast({ title: "Error", description: "Network error", variant: "destructive" })
-                    } finally {
-                      setIsCancelling(false)
                     }
-                  }}
-                  variant="destructive"
-                  size="sm"
-                  disabled={isCancelling}
-                >
-                 Cancel Order
-               </Button>
-             </div>
-           )}
+                  } catch {
+                    toast({ title: "Error", description: "Network error", variant: "destructive" })
+                  } finally {
+                    setIsCancelling(false)
+                  }
+                }}
+                variant="destructive"
+                size="sm"
+                disabled={isCancelling}
+              >
+                Cancel Order
+              </Button>
+            </div>
+          )}
+
           {/* Order Items */}
           <Card>
             <CardHeader>
@@ -202,6 +266,11 @@ export function OrderDetails({ orderId, userId }: OrderDetailsProps) {
                         {item.product.seller.sellerProfile?.businessName ||
                           `${item.product.seller.firstName} ${item.product.seller.lastName}`}
                       </p>
+                      {isPaid && item.product.seller.sellerProfile?.businessName && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Seller contact available below (order paid)
+                        </p>
+                      )}
                       <p className="text-sm text-muted-foreground">
                         Quantity: {item.quantity} × KSh {item.price.toLocaleString()}
                       </p>
@@ -219,11 +288,159 @@ export function OrderDetails({ orderId, userId }: OrderDetailsProps) {
               </div>
             </CardContent>
           </Card>
+
+          {/* Delivery Tracking & OTP */}
+          {isPaid && (
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Package className="w-5 h-5 mr-2" />
+                  Delivery Tracking
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-muted p-3 rounded-lg">
+                    <p className="text-xs text-muted-foreground">Delivery PIN</p>
+                    <p className="font-mono text-lg font-bold">{order.deliveryOtp}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Share this PIN with the driver on arrival
+                    </p>
+                  </div>
+                  <div className="bg-muted p-3 rounded-lg">
+                    <p className="text-xs text-muted-foreground">Status</p>
+                    <p className="font-medium">{order.status}</p>
+                  </div>
+                  <div className="bg-muted p-3 rounded-lg">
+                    <p className="text-xs text-muted-foreground">Delivered At</p>
+                    <p className="font-medium">
+                      {order.deliveredAt ? new Date(order.deliveredAt).toLocaleString() : "Not yet"}
+                    </p>
+                  </div>
+                </div>
+
+                {(
+                  order.transportMode ||
+                  order.carrierName ||
+                  order.vehiclePlate ||
+                  order.driverOrConductorPhone
+                ) && (
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-4 border-t border-border">
+                    {order.transportMode && (
+                      <div className="p-3 rounded-lg bg-muted">
+                        <p className="text-xs text-muted-foreground">Transport</p>
+                        <p className="font-medium text-sm">{order.transportMode.replace(/_/g, " ")}</p>
+                      </div>
+                    )}
+                    {order.carrierName && (
+                      <div className="p-3 rounded-lg bg-muted">
+                        <p className="text-xs text-muted-foreground">Carrier</p>
+                        <p className="font-medium text-sm">{order.carrierName}</p>
+                      </div>
+                    )}
+                    {order.vehiclePlate && (
+                      <div className="p-3 rounded-lg bg-muted">
+                        <p className="text-xs text-muted-foreground">Plate</p>
+                        <p className="font-mono font-medium text-sm">{order.vehiclePlate}</p>
+                      </div>
+                    )}
+                    {order.driverOrConductorPhone && (
+                      <div className="p-3 rounded-lg bg-muted">
+                        <p className="text-xs text-muted-foreground">Driver</p>
+                        <p className="font-medium text-sm">{order.driverOrConductorPhone}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {order.waybillPhotoUrl && (
+                  <div className="pt-4 border-t border-border">
+                    <p className="text-xs text-muted-foreground">Waybill</p>
+                    <a
+                      href={order.waybillPhotoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-enkaji-orange underline"
+                    >
+                      View waybill photo
+                    </a>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Confirm Delivery (buyer only, after payment) */}
+          {isPaid && order.status !== "DELIVERED" && !deliveryConfirmed && (
+            <Card className="border-enkaji-orange bg-enkaji-orange/5">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Package className="w-5 h-5 mr-2 text-enkaji-orange" />
+                  Confirm Delivery
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Enter the 4-digit delivery PIN you received to mark this order as delivered.
+                </p>
+                <div className="space-y-3">
+                  <InputOtpGroup
+                    value={deliveryOtpInput}
+                    onChange={setDeliveryOtpInput}
+                    disabled={confirmingDelivery}
+                  />
+                  <Button
+                    onClick={confirmDelivery}
+                    disabled={confirmingDelivery || deliveryOtpInput.length !== 4}
+                    className="w-full bg-enkaji-orange hover:bg-enkaji-orange/90 text-enkaji-ink font-semibold"
+                  >
+                    {confirmingDelivery ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Confirming...
+                      </>
+                    ) : (
+                      "Confirm Delivery"
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Order Summary */}
         <div className="space-y-6">
-          {/* Order Status */}
+          {/* Seller Contact (unlocked after payment) */}
+          {isPaid && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Building2 className="h-5 w-5 mr-2" />
+                  Seller Contact
+                </CardTitle>
+                <CardDescription className="text-xs text-muted-foreground">
+                  Unlocked after payment
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <Building2 className="h-5 w-5 text-enkaji-orange" />
+                  <div>
+                    <p className="font-medium">
+                      {order.items[0]?.product.seller.sellerProfile?.businessName ||
+                        `${order.items[0]?.product.seller.firstName} ${order.items[0]?.product.seller.lastName}`}
+                    </p>
+                    <p className="text-xs text-muted-foreground">Contact revealed post-payment</p>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Seller phone/WhatsApp details are revealed here once your payment is confirmed.
+                  Do not share payment outside Enkaji.
+                </p>
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">

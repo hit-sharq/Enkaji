@@ -67,7 +67,7 @@ export function ArtisanProfile({
                 )}
                 {artisan.sellerProfile?.phoneNumber && (
                   <p>
-                    <span className="font-medium">Phone:</span> {artisan.sellerProfile.phoneNumber}
+                    <span className="font-medium">Phone:</span> Contact after purchase
                   </p>
                 )}
               </div>

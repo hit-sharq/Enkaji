@@ -6,7 +6,7 @@ import { CopyStoreLinkButton } from "@/components/sellers/copy-store-link-button
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { ArrowLeft, ArrowUpRight, BadgeCheck, Building2, Globe, Mail, MapPin, Package, ShoppingBag } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, BadgeCheck, Building2, MapPin, Package, ShoppingBag } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -118,24 +118,10 @@ export default async function SellerStorePage({ params }: { params: { slug: stri
                 <Package className="h-4 w-4 text-enkaji-orange" />
                 {seller.products.length} products
               </span>
-              {seller.email && (
-                <a href={`mailto:${seller.email}`} className="inline-flex items-center gap-2 transition-colors hover:text-foreground">
-                  <Mail className="h-4 w-4 text-enkaji-orange" />
-                  Contact seller
-                </a>
-              )}
-              {seller.sellerProfile?.website && (
-                <a
-                  href={seller.sellerProfile.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 transition-colors hover:text-foreground"
-                >
-                  <Globe className="h-4 w-4 text-enkaji-orange" />
-                  Website
-                  <ArrowUpRight className="h-3 w-3" />
-                </a>
-              )}
+              <span className="inline-flex items-center gap-2 text-muted-foreground">
+                <Building2 className="h-4 w-4 text-muted-foreground" />
+                Contact after purchase
+              </span>
             </div>
 
             {seller.sellerProfile?.description && (
