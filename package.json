@@ -1,6 +1,8 @@
 {
   "name": "enkaji-trade-kenya",
-  "workspaces": ["apps/admin"],
+  "workspaces": [
+    "apps/admin"
+  ],
   "prisma": {
     "schema": "prisma/schema.prisma"
   },
@@ -13,6 +15,7 @@
   "dependencies": {
     "@clerk/nextjs": "^5.7.5",
     "@hookform/resolvers": "^3.10.0",
+    "@prisma/client": "^6.19.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-aspect-ratio": "^1.1.8",
@@ -57,7 +60,7 @@
     "next": "^14.2.35",
     "next-secure-headers": "^2.2.0",
     "next-themes": "^0.4.6",
-    "@prisma/client": "^6.19.2",
+    "pdf-lib": "^1.17.1",
     "prisma": "^6.19.2",
     "react": "^18.3.1",
     "react-day-picker": "^9.14.0",

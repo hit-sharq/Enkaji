@@ -67,6 +67,13 @@ model User {
   // Service relations
   serviceProviders   ServiceProvider[] @relation("ServiceProviders")
 
+  // B2B / Phase 2-3 relations
+  draftApprovalOrders DraftApprovalOrder[]
+  quotes              Quote[]
+  groupDeals          GroupDeal[]
+  groupCommitments    GroupCommitment[]
+  backhaulListings    BackhaulListing[]
+
   @@map("users")
 }
 
@@ -138,6 +145,13 @@ model SellerProfile {
   platformCommissionPercent Float @default(5.0)
   subaccountVerified Boolean @default(false)
   isVerified    Boolean  @default(false)
+  // KRA / eTIMS verification
+  kraPin                    String?
+  businessRegistrationNumber String?
+  isBusinessVerified        Boolean   @default(false)
+  isLocationVerified        Boolean   @default(false)
+  etimsReady                Boolean   @default(false)
+  etimsPin                  String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -209,6 +223,7 @@ model Product {
   purchaseOrderItems PurchaseOrderItem[]
   transferItems StockTransferItem[]
   adjustmentItems StockAdjustmentItem[]
+  groupDeals    GroupDeal[]
 
   @@map("products")
 }
@@ -274,6 +289,7 @@ model Order {
 
   // Relations
   items           OrderItem[]
+  draftApprovalOrders DraftApprovalOrder[]
 
   @@map("orders")
 
@@ -391,6 +407,7 @@ model RFQ {
   status      RFQStatus @default(OPEN)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  quotes      Quote[]
 
   @@map("rfqs")
 }
@@ -422,6 +439,148 @@ model BulkOrderItem {
   totalPrice  Decimal
 
   @@map("bulk_order_items")
+}
+
+// Draft Approval Order - B2B procurement approval flow
+model DraftApprovalOrder {
+  id          String   @id @default(cuid())
+  token       String   @unique // Shareable approval link token
+  buyerId     String
+  buyer       User     @relation(fields: [buyerId], references: [id])
+  items       Json     // Cart items (goods + services) with seller splits
+  totalAmount Decimal
+  status      DraftApprovalStatus @default(PENDING)
+  expiresAt   DateTime
+  orderId     String?  // Link to final Order once approved & paid
+  order       Order?   @relation(fields: [orderId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("draft_approval_orders")
+  @@index([token])
+  @@index([buyerId, status])
+}
+
+enum DraftApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+  EXPIRED
+}
+
+// Quote - RFQ seller bid
+model Quote {
+  id          String   @id @default(cuid())
+  rfqId       String
+  rfq         RFQ      @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  sellerId    String
+  seller      User     @relation(fields: [sellerId], references: [id])
+  price       Decimal
+  quantity    Int
+  leadTime    String?  // e.g., "5-7 days"
+  notes       String?
+  status      QuoteStatus @default(PENDING)
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("quotes")
+  @@index([rfqId, status])
+  @@index([sellerId, status])
+}
+
+enum QuoteStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+// GroupDeal - Zero-escrow Split-a-Load group buying (MOQ)
+model GroupDeal {
+  id              String   @id @default(cuid())
+  sellerId        String
+  seller          User     @relation(fields: [sellerId], references: [id])
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id])
+  title           String
+  description     String?
+  targetQuantity  Int
+  currentQuantity Int      @default(0)
+  pricePerUnit    Decimal  // Discounted group price
+  expiresAt       DateTime
+  county          String?  // Target delivery county
+  status          GroupDealStatus @default(ACTIVE)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("group_deals")
+  @@index([sellerId, status])
+  @@index([productId, status])
+  @@index([status, expiresAt])
+  groupCommitments GroupCommitment[]
+}
+
+enum GroupDealStatus {
+  ACTIVE
+  COMPLETED
+  EXPIRED
+  CANCELLED
+}
+
+// GroupCommitment - Buyer commits to a group deal
+model GroupCommitment {
+  id                String   @id @default(cuid())
+  groupDealId       String
+  groupDeal         GroupDeal @relation(fields: [groupDealId], references: [id], onDelete: Cascade)
+  buyerId           String
+  buyer             User     @relation(fields: [buyerId], references: [id])
+  quantity          Int
+  status            GroupCommitmentStatus @default(PENDING)
+  checkoutReference String?  // Paystack reference once triggered
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("group_commitments")
+  @@index([groupDealId, status])
+  @@index([buyerId, status])
+}
+
+enum GroupCommitmentStatus {
+  PENDING
+  CHECKOUT
+  COMPLETED
+  CANCELLED
+}
+
+// BackhaulListing - Empty truck return logistics board
+model BackhaulListing {
+  id                String   @id @default(cuid())
+  transporterId     String
+  transporter       User     @relation(fields: [transporterId], references: [id])
+  originCounty      String
+  destinationCounty String
+  departureDate     DateTime
+  capacityTons      Decimal
+  availableSpace    Decimal
+  discountedRate    Decimal // Per ton or per trip
+  contactPhone      String?
+  notes             String?
+  status            BackhaulStatus @default(ACTIVE)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("backhaul_listings")
+  @@index([originCounty, destinationCounty, status])
+  @@index([status, departureDate])
+}
+
+enum BackhaulStatus {
+  ACTIVE
+  BOOKED
+  COMPLETED
+  EXPIRED
 }
 
 model SellerSubscription {

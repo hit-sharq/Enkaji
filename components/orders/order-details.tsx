@@ -12,6 +12,7 @@ import {
   CreditCard,
   Loader2,
   Building2,
+  Download,
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -474,6 +475,19 @@ export function OrderDetails({ orderId, userId }: OrderDetailsProps) {
                 <span>Total:</span>
                 <span>KSh {order.total.toLocaleString()}</span>
               </div>
+              {order.paymentStatus === "PAID" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    window.location.href = `/api/orders/${order.id}/proforma`
+                  }}
+                  className="w-full mt-2"
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Proforma Invoice
+                </Button>
+              )}
             </CardContent>
           </Card>
 
