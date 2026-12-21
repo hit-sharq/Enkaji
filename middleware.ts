@@ -127,7 +127,7 @@ export default clerkMiddleware(async (auth, req) => {
 
   const cspDirectives =
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.clerk.com https://*.clerk.accounts.dev; " +
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.clerk.com https://*.clerk.accounts.dev https://vercel.live; " +
     "worker-src 'self' blob:; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
     "font-src 'self' https://fonts.gstatic.com; " +
@@ -145,7 +145,14 @@ export default clerkMiddleware(async (auth, req) => {
 
 export const config = {
   matcher: [
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    "/(api|trpc)(.*)",
+    "/dashboard/:path*",
+    "/admin/:path*",
+    "/cart",
+    "/checkout/:path*",
+    "/orders/:path*",
+    "/favorites",
+    "/api/:path*",
+    "/sign-in/:path*",
+    "/sign-up/:path*",
   ],
 }

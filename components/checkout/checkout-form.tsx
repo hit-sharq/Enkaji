@@ -372,9 +372,9 @@ export function CheckoutForm({
               <span className="text-sm text-muted-foreground">Subtotal</span>
               <span className="text-sm font-semibold text-foreground">{formatDualCurrency(subtotal)}</span>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">VAT (16%, included)</span>
-              <span className="text-sm text-muted-foreground">{formatDualCurrency(tax)}</span>
+            <div className="flex justify-between items-center text-xs text-muted-foreground">
+              <span>VAT (16%, included in price)</span>
+              <span className="text-muted-foreground">{formatDualCurrency(tax)}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Shipping</span>

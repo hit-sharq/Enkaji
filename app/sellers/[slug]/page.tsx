@@ -1,3 +1,5 @@
+export const revalidate = 60
+
 import { WhatsAppButton } from "@/components/ui/whatsapp-button"
 import { AddToCartButton } from "@/components/cart/add-to-cart-button"
 import { CopyStoreLinkButton } from "@/components/sellers/copy-store-link-button"
