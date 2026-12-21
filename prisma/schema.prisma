@@ -252,6 +252,15 @@ model Order {
    deliveredAt     DateTime?
    cancelledAt     DateTime?
    
+   // Kenyan delivery tracking & anti-leakage
+   deliveryOtp          String?    // 4-digit PIN buyer provides on arrival
+   transportMode        String?    // BUS_MATATU_PARCEL | LORRY_CANTER | RIDER_BODABODA | COURIER | PICKUP
+   carrierName          String?    // EasyCoach, Guardian, Modern Coast, Private Canter, etc.
+   vehiclePlate         String?    // KDA 123X
+   driverOrConductorPhone String?  // masked until delivery
+   waybillPhotoUrl      String?    // photo of parcel receipt/waybill
+   sellerContactUnlocked Boolean @default(false)  // set true once order is PAID
+   
    createdAt       DateTime      @default(now())
    updatedAt       DateTime      @updatedAt
   

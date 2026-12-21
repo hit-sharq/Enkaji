@@ -69,8 +69,10 @@ export async function settlePaystackCheckout(transaction: VerifiedTransaction) {
           discountAmount: adjustment?.discountAmount || 0,
           platformCommission: Math.round(platformCommission * 100) / 100,
           sellerPayoutAmount: Math.round(sellerPayoutAmount * 100) / 100,
+          deliveryOtp: Math.floor(1000 + Math.random() * 9000).toString(),
+          sellerContactUnlocked: true,
         },
-        select: { id: true, orderNumber: true },
+        select: { id: true, orderNumber: true, deliveryOtp: true },
       })
 
       for (const item of items) {
