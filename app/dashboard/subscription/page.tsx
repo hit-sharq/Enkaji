@@ -305,9 +305,9 @@ const handlePayment = async () => {
         <Card className="mb-8">
           <CardHeader>
             <CardTitle>Complete Payment</CardTitle>
-            <CardDescription>
-              Enter your phone number to receive M-Pesa payment request
-            </CardDescription>
+              <CardDescription>
+                Pay with card, bank transfer, or mobile money via Paystack
+              </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -321,7 +321,7 @@ const handlePayment = async () => {
                   onChange={(e) => setPhoneNumber(e.target.value)}
                 />
                 <p className="text-sm text-muted-foreground mt-1">
-                  We'll send an M-Pesa payment request to this number
+                  Complete payment via Paystack to activate your plan.
                 </p>
               </div>
               <div className="flex gap-4">

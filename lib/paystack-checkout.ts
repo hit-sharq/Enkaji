@@ -28,7 +28,7 @@ export async function settlePaystackCheckout(transaction: VerifiedTransaction) {
 
   const savedAddress = checkoutSession.shippingAddress as Record<string, unknown>
   const adjustment = savedAddress?.__checkoutAdjustment as
-    | { couponCode?: string | null; discountAmount?: number }
+    | { couponCode?: string | null; discountAmount?: number; sellerSplits?: Array<{ itemSubtotal: number; commissionPercent: number }> }
     | undefined
   const shippingAddress = { ...savedAddress }
   delete shippingAddress.__checkoutAdjustment
@@ -37,6 +37,12 @@ export async function settlePaystackCheckout(transaction: VerifiedTransaction) {
     quantity: number
     price: number
   }>
+
+  // Commission bookkeeping: platform never holds funds, but we record what was earned
+  const platformCommission = adjustment?.sellerSplits?.reduce((acc, s) => {
+    return acc + (s.itemSubtotal * (s.commissionPercent ?? 5) / 100)
+  }, 0) ?? 0
+  const sellerPayoutAmount = Math.max(0, Number(checkoutSession.total) - platformCommission)
 
   let settledOrder: { id: string; orderNumber: string; created: boolean }
   try {
@@ -61,6 +67,8 @@ export async function settlePaystackCheckout(transaction: VerifiedTransaction) {
           paymentStatus: "PAID",
           couponCode: adjustment?.couponCode || null,
           discountAmount: adjustment?.discountAmount || 0,
+          platformCommission: Math.round(platformCommission * 100) / 100,
+          sellerPayoutAmount: Math.round(sellerPayoutAmount * 100) / 100,
         },
         select: { id: true, orderNumber: true },
       })

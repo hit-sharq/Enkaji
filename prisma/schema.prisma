@@ -35,8 +35,6 @@ model User {
   sellerProfile     SellerProfile?
 
   // Payment relations
-  sellerPayouts     SellerPayout[]
-  payoutRequests    PayoutRequest[]
   sellerSubscription SellerSubscription?
   paymentDisputes   PaymentDispute[]
 
@@ -131,8 +129,14 @@ model SellerProfile {
   location     String
   phone         String
   website       String?
-  taxId         String?
-  bankDetails   String?  // Encrypted bank account details
+  // Payment details (for Paystack split payments - funds go directly to seller's bank)
+  bankCode      String?
+  accountNumber String?
+  accountName   String?
+  paystackSubaccountCode String?
+  paystackSubaccountId   String?
+  platformCommissionPercent Float @default(5.0)
+  subaccountVerified Boolean @default(false)
   isVerified    Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -254,6 +258,10 @@ model Order {
   // Promo/coupon
   couponCode      String?
   discountAmount  Decimal       @default(0)
+
+  // Split-payment bookkeeping (platform never holds funds)
+  platformCommission Decimal   @default(0)  // Platform's cut of this order
+  sellerPayoutAmount Decimal   @default(0)  // Seller's cut sent directly to their bank via split
 
   // Relations
   items           OrderItem[]
@@ -405,42 +413,6 @@ model BulkOrderItem {
   totalPrice  Decimal
 
   @@map("bulk_order_items")
-}
-
-model SellerPayout {
-  id              String        @id @default(cuid())
-  sellerId        String
-  seller          User          @relation(fields: [sellerId], references: [id])
-  orderId         String?       // Optional: link to specific order
-  amount          Decimal       // Net amount after fees
-  grossAmount     Decimal       // Original sale amount
-  platformFee     Decimal       // Platform commission (5%)
-  processingFee   Decimal       // Payment processing fee
-  status          PayoutStatus  @default(PENDING)
-  method          PayoutMethod  @default(BANK_TRANSFER)
-  recipientDetails String       // Encrypted phone number, bank details, etc.
-  transactionId   String?       // External transaction ID
-  processedAt     DateTime?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  @@map("seller_payouts")
-}
-
-model PayoutRequest {
-  id              String             @id @default(cuid())
-  sellerId        String
-  seller          User               @relation(fields: [sellerId], references: [id])
-  amount          Decimal
-  method          PayoutMethod       @default(BANK_TRANSFER)
-  recipientDetails Json              // Phone number, bank details, etc.
-  status          PayoutRequestStatus @default(PENDING)
-  adminNotes      String?
-  processedAt     DateTime?
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
-
-  @@map("payout_requests")
 }
 
 model SellerSubscription {
@@ -665,28 +637,6 @@ enum BulkOrderStatus {
 }
 
 // Payment enums
-enum PayoutStatus {
-  PENDING
-  PROCESSING
-  COMPLETED
-  FAILED
-  CANCELLED
-}
-
-enum PayoutMethod {
-  PESAPAL
-  MPESA
-  BANK_TRANSFER
-  PAYPAL
-}
-
-enum PayoutRequestStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  PROCESSED
-}
-
 enum SubscriptionPlan {
   BASIC
   PREMIUM

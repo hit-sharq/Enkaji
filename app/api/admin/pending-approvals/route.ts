@@ -63,22 +63,6 @@ export async function GET(request: NextRequest) {
       take: 20,
     })
 
-    // Get pending payout requests
-    const pendingPayouts = await db.payoutRequest.findMany({
-      where: { status: "PENDING" },
-      include: {
-        seller: {
-          select: {
-            firstName: true,
-            lastName: true,
-            email: true,
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    })
-
     // Get open disputes
     const openDisputes = await db.paymentDispute.findMany({
       where: { status: "OPEN" },
@@ -99,13 +83,11 @@ export async function GET(request: NextRequest) {
       pendingProducts,
       pendingArtisans,
       unverifiedSellers,
-      pendingPayouts,
       openDisputes,
       summary: {
         totalPendingProducts: pendingProducts.length,
         totalPendingArtisans: pendingArtisans.length,
         totalUnverifiedSellers: unverifiedSellers.length,
-        totalPendingPayouts: pendingPayouts.length,
         totalOpenDisputes: openDisputes.length,
       },
     })
