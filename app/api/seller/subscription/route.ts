@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { getCurrentUser } from "@/lib/auth"
 import { handleApiError, AuthenticationError, ValidationError } from "@/lib/errors"
 import { prisma } from "@/lib/db"
-import { pesapalService } from "@/lib/pesapal"
+import { paystackService } from "@/lib/paystack"
 import { appConfig } from "@/lib/app-config"
 import { SUBSCRIPTION_PLANS, getSubscriptionPeriodEnd, type SubscriptionPlanType } from "@/lib/subscription-plans"
 import { checkSubscriptionNotifications } from "@/lib/subscription-notifications"
@@ -35,13 +35,11 @@ export async function GET() {
     })
 
     // Get subscription history
-    const subscriptionHistory = await prisma.pesapalPayment.findMany({
+    const subscriptionHistory = await prisma.order.findMany({
       where: { 
         userId: user.id,
-        OR: [
-          { orderId: { startsWith: "SUB-" } },
-          { pesapalMerchantRef: { startsWith: "SUB-" } },
-        ],
+        paymentMethod: "PAYSTACK",
+        orderNumber: { startsWith: "SUB-" },
       },
       orderBy: { createdAt: "desc" },
       take: 10
@@ -129,7 +127,7 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // Paid plan - require payment
+    // Paid plan - initialize Paystack payment
     if (!phoneNumber) {
       throw new ValidationError("Phone number is required for paid plans")
     }
@@ -155,49 +153,35 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    // Submit order to Pesapal
-    const orderData = {
-      id: `SUB-${subscription.id}-${Date.now()}`,
+    const paymentReference = `SUB-${subscription.id}-${Date.now()}`
+    const callbackUrl = new URL("/seller/subscription?payment=pending", appConfig.APP_URL)
+
+    const paystackResponse = await paystackService.initializeTransaction({
+      email: user.email,
+      amount: Math.round(plan.price * 100),
       currency: "KES",
-      amount: plan.price,
-      description: `${plan.name} Subscription — ${appConfig.APP_FULL_NAME}`,
-      callback_url: `${appConfig.APP_URL}/api/pesapal/callback`,
-      billing_address: {
-        email_address: user.email,
-        phone_number: normalizedPhone,
-        country_code: "KE",
-        first_name: user.firstName || "",
-        last_name: user.lastName || "",
-        line_1: "",
-        city: "Nairobi",
-        state: "Nairobi",
-        postal_code: "",
-        zip_code: ""
-      }
-    }
-
-    const pesapalResponse = await pesapalService.submitOrder(orderData)
-
-    // Create Pesapal payment record
-    await prisma.pesapalPayment.create({
-      data: {
-        orderId: pesapalResponse.merchant_reference,
-        userId: user.id,
-        amount: plan.price,
+      reference: paymentReference,
+      callback_url: callbackUrl.toString(),
+      metadata: {
+        subscriptionId: subscription.id,
+        plan: selectedPlanType,
+        customerEmail: user.email,
         currency: "KES",
-        pesapalTrackingId: pesapalResponse.order_tracking_id,
-        pesapalMerchantRef: pesapalResponse.merchant_reference,
-        paymentMethod: "CARD",
-        status: "PENDING"
-      }
+        amount: plan.price,
+        phoneNumber: normalizedPhone,
+      },
     })
 
-    // Update subscription with Pesapal tracking ID
+    if (!paystackResponse.data.authorization_url) {
+      throw new Error("Payment provider did not return a checkout URL")
+    }
+
+    // Store Paystack reference on subscription
     await prisma.sellerSubscription.update({
       where: { id: subscription.id },
       data: {
-        pesapalSubscriptionId: pesapalResponse.order_tracking_id
-      }
+        pesapalSubscriptionId: paystackResponse.data.reference,
+      },
     })
 
     return NextResponse.json({
@@ -207,8 +191,8 @@ export async function POST(request: NextRequest) {
         plan: planType,
         status: "PENDING"
       },
-      redirectUrl: pesapalResponse.redirect_url || `${appConfig.APP_URL}/seller/subscription?payment=pending`,
-      trackingId: pesapalResponse.order_tracking_id
+      redirectUrl: paystackResponse.data.authorization_url,
+      trackingId: paystackResponse.data.reference,
     })
   } catch (error) {
     const { error: errorMessage, statusCode } = handleApiError(error)

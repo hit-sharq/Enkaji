@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic'
 import { type NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { requireAdmin } from "@/lib/auth"
-import { pesapalService } from "@/lib/pesapal"
+import { paystackService } from "@/lib/paystack"
 
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -45,46 +45,23 @@ await prisma.$transaction(async (tx) => {
             platformFee: Number(payoutRequest.amount) * 0.05,
             processingFee: Number(payoutRequest.amount) * 0.01,
             status: "PROCESSING",
-            method: "PESAPAL",
-            recipientDetails: payoutRequest.recipientDetails as any
+            method: "BANK_TRANSFER",
+            recipientDetails: payoutRequest.recipientDetails as any,
           }
         })
 
-        // Submit to Pesapal (demo/sandbox)
-        const orderData: any = {
-          id: sellerPayout.id,
-          currency: 'KES',
-          amount: sellerPayout.amount.toString(),
-          description: `Payout to ${seller?.firstName || 'Seller'} ${seller?.lastName || ''}`,
-          callback_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/pesapal/callback`,
-          notification_id: `payout-${sellerPayout.id}`,
-          billing_address: {
-            email_address: seller?.email || '',
-            phone_number: ((payoutRequest.recipientDetails as any)?.phone || '').toString(),
-            country_code: 'KE',
-            first_name: seller?.firstName || 'Seller',
-            last_name: seller?.lastName || '',
-            line_1: (payoutRequest.recipientDetails as any)?.line1 || '',
-            city: (payoutRequest.recipientDetails as any)?.city || 'Nairobi',
-            state: 'Nairobi',
-            postal_code: '00100'
-          }
-        }
-
-        const pesapalResponse = await pesapalService.submitOrder(orderData)
-        
-        // Track Pesapal order
+        // Update with generated payout reference (fulfillment via bank transfer; Paystack transfers can be wired here)
         await tx.sellerPayout.update({
           where: { id: sellerPayout.id },
           data: {
-            transactionId: pesapalResponse.order_tracking_id
+            transactionId: `PAYOUT-${sellerPayout.id}`,
           }
         })
       })
 
       return NextResponse.json({ 
         success: true, 
-        message: "Payout approved and submitted to Pesapal" 
+        message: "Payout approved and queued for bank transfer fulfillment" 
       })
     } else {
       // Reject

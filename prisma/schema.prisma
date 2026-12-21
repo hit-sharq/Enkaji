@@ -39,7 +39,6 @@ model User {
   payoutRequests    PayoutRequest[]
   sellerSubscription SellerSubscription?
   paymentDisputes   PaymentDispute[]
-  pesapalPayments   PesapalPayment[]
 
   productApprovals  ProductApproval[]
   artisanApprovals  ArtisanApproval[]
@@ -258,7 +257,6 @@ model Order {
 
   // Relations
   items           OrderItem[]
-  pesapalPayment   PesapalPayment? 
 
   @@map("orders")
 
@@ -289,7 +287,7 @@ model CheckoutSession {
   total           Decimal
   shippingZone    String   // Detected shipping zone
   shippingOption  String   // Selected shipping option
-  paymentReference String? @unique // Payment reference from Pesapal (PAY-xxx)
+  paymentReference String? @unique // Payment reference from Paystack
   expiresAt       DateTime // Session expiry (30 minutes)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -409,69 +407,6 @@ model BulkOrderItem {
   @@map("bulk_order_items")
 }
 
-// Pesapal Payment Integration Models
-model PesapalPayment {
-  id                    String             @id @default(cuid())
-  orderId               String             @unique
-  order                 Order              @relation(fields: [orderId], references: [id])
-  userId                String
-  user                  User               @relation(fields: [userId], references: [id])
-  amount                Decimal
-  currency              String             @default("KES")
-  pesapalTrackingId     String?            // Pesapal tracking ID
-  pesapalMerchantRef    String?            // Merchant reference
-  pesapalTransactionId  String?            // Pesapal transaction ID
-  paymentMethod         PesapalPaymentMethod @default(CARD)
-  status                PesapalPaymentStatus @default(PENDING)
-  paymentStatusDescription String?
-  createdAt             DateTime           @default(now())
-  updatedAt             DateTime           @updatedAt
-
-  @@map("pesapal_payments")
-}
-
-model PesapalIPN {
-  id                    String             @id @default(cuid())
-  pesapalTransactionId  String             @unique
-  pesapalTrackingId     String
-  pesapalMerchantRef    String
-  paymentMethod         PesapalPaymentMethod
-  amount                Decimal
-  currency              String
-  status                PesapalPaymentStatus
-  statusDescription     String?
-  paymentAccount        String?
-  callBackUrl           String?
-  description           String?
-  message               String?
-  reference             String?
-  thirdPartyReference   String?
-  rawData               Json               // Store complete IPN data
-  processedAt           DateTime           @default(now())
-  createdAt             DateTime           @default(now())
-
-  @@map("pesapal_ipns")
-}
-
-model PesapalRefund {
-  id                  String        @id @default(cuid())
-  orderId             String
-  pesapalTrackingId   String
-  refundTrackingId    String?       @unique
-  amount              Decimal
-  currency            String        @default("KES")
-  reason              String
-  method              RefundMethod  @default(ORIGINAL)
-  status              RefundStatus  @default(PENDING)
-  statusMessage       String?
-  requestedBy         String
-  processedAt         DateTime?
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
-
-  @@map("pesapal_refunds")
-}
-
 model SellerPayout {
   id              String        @id @default(cuid())
   sellerId        String
@@ -482,7 +417,7 @@ model SellerPayout {
   platformFee     Decimal       // Platform commission (5%)
   processingFee   Decimal       // Payment processing fee
   status          PayoutStatus  @default(PENDING)
-  method          PayoutMethod  @default(PESAPAL)
+  method          PayoutMethod  @default(BANK_TRANSFER)
   recipientDetails String       // Encrypted phone number, bank details, etc.
   transactionId   String?       // External transaction ID
   processedAt     DateTime?
@@ -497,7 +432,7 @@ model PayoutRequest {
   sellerId        String
   seller          User               @relation(fields: [sellerId], references: [id])
   amount          Decimal
-  method          PayoutMethod       @default(PESAPAL)
+  method          PayoutMethod       @default(BANK_TRANSFER)
   recipientDetails Json              // Phone number, bank details, etc.
   status          PayoutRequestStatus @default(PENDING)
   adminNotes      String?
@@ -772,25 +707,6 @@ enum DisputeStatus {
   INVESTIGATING
   RESOLVED
   CLOSED
-}
-
-enum PesapalPaymentMethod {
-  CARD
-  MPESA
-  AIRTEL_MONEY
-  EQUITY_BANK
-  KCB_BANK
-  BANK_TRANSFER
-  MOBILE_BANKING
-}
-
-enum PesapalPaymentStatus {
-  PENDING
-  COMPLETED
-  FAILED
-  CANCELLED
-  INVALID
-  REVERSED
 }
 
 enum RefundMethod {

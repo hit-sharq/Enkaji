@@ -148,7 +148,7 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
   const [isPayoutLoading, setIsPayoutLoading] = useState(false)
   const [showPayoutDialog, setShowPayoutDialog] = useState(false)
   const [payoutAmount, setPayoutAmount] = useState("")
-  const [payoutMethod, setPayoutMethod] = useState("PESAPAL")
+  const [payoutMethod, setPayoutMethod] = useState("BANK_TRANSFER")
   const [payoutPhone, setPayoutPhone] = useState("")
   const [isRequestingPayout, setIsRequestingPayout] = useState(false)
 
@@ -363,7 +363,7 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
         const data = await response.json()
         
         if (data.redirectUrl) {
-          // Redirect to Pesapal payment page
+          // Redirect to Paystack payment page
           toast({
             title: "Payment Required",
             description: "Redirecting to payment page...",
@@ -930,8 +930,8 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
                       size="sm" 
                       className="mt-3"
                       onClick={() => {
-                        // Redirect to Pesapal payment page
-                        window.open(`https://payments.pesapal.com/checkout?tracking_id=${subscriptionData.subscription?.pesapalSubscriptionId || ''}`, '_blank')
+                        // Re-initiate subscription payment via Paystack
+                        window.location.href = `/seller/subscription?payment=pending`
                       }}
                     >
                       Complete Payment
@@ -948,7 +948,7 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
               <DialogHeader>
                 <DialogTitle>Select Subscription Plan</DialogTitle>
                 <DialogDescription>
-                  Choose a plan that best fits your business needs. Payment will be processed via Pesapal.
+                  Choose a plan that best fits your business needs. Payment will be processed via Paystack.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
