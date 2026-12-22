@@ -27,7 +27,11 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     // Update seller verification status
     const updatedSeller = await db.sellerProfile.update({
       where: { userId: sellerId },
-      data: { isVerified },
+      data: {
+        isVerified,
+        verificationStatus: isVerified ? "approved" : "pending",
+        ...(isVerified ? {} : { verificationNotes: null }),
+      },
       include: {
         user: {
           select: {
