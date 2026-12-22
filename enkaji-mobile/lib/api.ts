@@ -173,15 +173,6 @@ class ApiClient {
     return response.data
   }
 
-  // LEGACY: Direct Paystack payment for existing orders
-  async initiatePaystackPayment(orderId: string) {
-    const response = await this.client.post('/api/paystack/initialize', {
-      orderId,
-      currency: 'KES',
-    })
-    return response.data
-  }
-
   // Get payment status (Paystack)
   async getPaymentStatus(reference: string) {
     const response = await this.client.get(`/api/paystack/verify?reference=${reference}`)
