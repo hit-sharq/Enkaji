@@ -152,6 +152,14 @@ model SellerProfile {
   isLocationVerified        Boolean   @default(false)
   etimsReady                Boolean   @default(false)
   etimsPin                  String?
+  // Legal verification documents
+  kraPinDocumentUrl              String?
+  businessRegistrationDocumentUrl String?
+  cr12DocumentUrl                String?
+  directorIdDocumentUrl          String?
+  verificationSubmittedAt       DateTime?
+  verificationStatus            String?   @default("pending") // pending, approved, rejected
+  verificationNotes            String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

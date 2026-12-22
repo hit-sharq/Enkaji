@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Package, ShoppingCart, TrendingUp, Users, Plus, Eye, Edit, Trash2, Loader2, DollarSign, Wallet, Clock, CheckCircle, XCircle, Crown, CreditCard, Calendar } from "lucide-react"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
+import { SellerVerificationPanel } from "@/components/dashboard/seller-verification-panel"
 
 interface User {
   id: string
@@ -452,7 +453,7 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-7">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="products">Products</TabsTrigger>
           <TabsTrigger value="clearance">Clearance</TabsTrigger>
@@ -460,6 +461,7 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
           <TabsTrigger value="payouts">Earnings</TabsTrigger>
           <TabsTrigger value="subscriptions">Subscription</TabsTrigger>
           <TabsTrigger value="profile">Profile</TabsTrigger>
+          <TabsTrigger value="verification">Verification</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -1049,6 +1051,12 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
               <Button>Edit Profile</Button>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="verification" className="space-y-6">
+          <h2 className="text-2xl font-bold">Legal Verification</h2>
+          <p className="text-muted-foreground">Submit your business documents and tax identifiers for admin review.</p>
+          <SellerVerificationPanel />
         </TabsContent>
       </Tabs>
     </div>
