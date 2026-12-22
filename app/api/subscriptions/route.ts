@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
     })
 
     const paymentReference = `SUB-${subscription.id}-${Date.now()}`
-    const callbackUrl = new URL("/seller/subscription?payment=pending", appConfig.APP_URL)
+    const callbackUrl = new URL("/dashboard/subscription?payment=pending", appConfig.APP_URL)
 
     const paystackResponse = await paystackService.initializeTransaction({
       email: user.email,
