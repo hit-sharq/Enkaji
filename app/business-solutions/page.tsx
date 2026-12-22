@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -117,7 +118,9 @@ export default function BusinessSolutionsPage() {
                       Multi-channel integration
                     </li>
                   </ul>
-                  <Button className="w-full mt-4 bg-enkaji-orange hover:bg-enkaji-orange/90 text-enkaji-ink font-semibold">Start Selling</Button>
+                  <Link href="/sell">
+                    <Button className="w-full mt-4 bg-enkaji-orange hover:bg-enkaji-orange/90 text-enkaji-ink font-semibold">Start Selling</Button>
+                  </Link>
                 </CardContent>
               </Card>
 
