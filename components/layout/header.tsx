@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
-import { useUser, UserButton } from "@clerk/nextjs"
+import { useUser, UserButton, useClerk } from "@clerk/nextjs"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
@@ -21,6 +21,7 @@ import { useTheme } from "next-themes"
 
 export function Header() {
   const { user, isLoaded } = useUser()
+  const { signOut } = useClerk()
   const cart = useCart()
   const { theme, setTheme } = useTheme()
   const [isAdmin, setIsAdmin] = useState(false)
@@ -268,7 +269,13 @@ export function Header() {
                     Settings
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem className="flex items-center text-destructive">
+                <DropdownMenuItem
+                  className="flex items-center text-destructive"
+                  onClick={async () => {
+                    await signOut()
+                    router.push("/")
+                  }}
+                >
                   <LogOut className="mr-2 h-4 w-4" />
                   Sign Out
                 </DropdownMenuItem>
