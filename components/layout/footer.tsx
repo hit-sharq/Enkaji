@@ -9,9 +9,11 @@ export function Footer() {
           {/* Company Info */}
           <div className="space-y-4">
             <div className="flex items-center space-x-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-enkaji-orange to-enkaji-orange">
-                <span className="text-lg font-bold text-enkaji-ink">E</span>
-              </div>
+              <img
+                src="/logo.svg"
+                alt="Enkaji Trade Kenya"
+                className="h-9 w-auto rounded-lg bg-white/5 p-1.5"
+              />
               <div className="flex flex-col">
                 <span className="text-lg font-bold tracking-tight">Enkaji Trade Kenya</span>
                 <span className="-mt-0.5 text-xs text-white/50">Kenya's B2B Marketplace</span>
