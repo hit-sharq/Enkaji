@@ -1,7 +1,9 @@
 import Image from "next/image"
+import Link from "next/link"
 import { redirect } from "next/navigation"
 import { getCurrentUser } from "@/lib/auth"
 import { SellerRegistrationForm } from "@/components/seller/seller-registration-form"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Check, ArrowUpRight } from "lucide-react"
@@ -19,6 +21,8 @@ const subscriptionPlans = Object.entries(SUBSCRIPTION_PLANS).map(([key, plan]) =
 export default async function SellPage() {
   const user = await getCurrentUser()
   if (!user) redirect("/sign-in")
+
+  const alreadySeller = Boolean(user.sellerProfile)
 
   return (
     <div className="min-h-screen bg-background">
@@ -99,15 +103,38 @@ export default async function SellPage() {
             <h2 className="mt-3 font-display text-2xl font-semibold md:text-3xl">Start with the details of your business.</h2>
             <p className="mt-2 leading-relaxed text-muted-foreground">Your plan and business information are reviewed before your storefront goes live.</p>
           </div>
-          <SellerRegistrationForm
-            plans={subscriptionPlans}
-            user={{
-              id: user.id,
-              email: user.email,
-              firstName: user.firstName ?? null,
-              lastName: user.lastName ?? null,
-            }}
-          />
+          {alreadySeller ? (
+            <Card className="border-border bg-card rounded-2xl shadow-card">
+              <CardHeader>
+                <CardTitle className="font-display text-xl">You&apos;re already a seller</CardTitle>
+                <CardDescription>
+                  Your seller profile is already set up. Head to your dashboard to manage products, orders and payouts.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3 sm:flex-row">
+                <Link href="/dashboard">
+                  <Button className="w-full bg-enkaji-orange font-medium text-enkaji-ink hover:bg-enkaji-orange/90 sm:w-auto">
+                    Go to Seller Dashboard
+                  </Button>
+                </Link>
+                <Link href="/">
+                  <Button variant="outline" className="w-full sm:w-auto">
+                    Continue Shopping
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          ) : (
+            <SellerRegistrationForm
+              plans={subscriptionPlans}
+              user={{
+                id: user.id,
+                email: user.email,
+                firstName: user.firstName ?? null,
+                lastName: user.lastName ?? null,
+              }}
+            />
+          )}
         </section>
       </main>
     </div>
