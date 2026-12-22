@@ -11,13 +11,14 @@ import {
   ActivityIndicator,
   StatusBar,
   Image,
+  Platform,
 } from "react-native"
 import { useRouter } from "expo-router"
 import { Feather } from "@expo/vector-icons"
 import { useCartStore } from "@/lib/store"
 import { useAuth, useUser } from "@clerk/clerk-expo"
 import api from "@/lib/api"
-import { Colors } from "@/lib/theme"
+import { Colors, PLACEHOLDER_IMAGE } from "@/lib/theme"
 
 export default function CheckoutScreen() {
   const router = useRouter()
@@ -268,7 +269,7 @@ export default function CheckoutScreen() {
               </Text>
               <Text style={styles.addressText}>{shippingAddress.country}</Text>
             </View>
-            <TouchableOpacity style={styles.addressEdit} onPress={() => router.push("/address")}>
+            <TouchableOpacity style={styles.addressEdit} onPress={() => router.push("/shipping-addresses")}>
               <Feather name="edit-2" size={16} color={Colors.text.secondary} />
             </TouchableOpacity>
           </View>
@@ -292,7 +293,7 @@ export default function CheckoutScreen() {
             </View>
             <View style={styles.paymentOption}>
               <View style={styles.paymentIconContainer}>
-                <CreditCard className="w-5 h-5 text-white" />
+                <Feather name="credit-card" size={20} color={Colors.text.white} />
               </View>
               <View style={styles.paymentMethodText}>
                 <Text style={styles.paymentMethodTitle}>Paystack</Text>
@@ -300,9 +301,7 @@ export default function CheckoutScreen() {
                   Credit/Debit Card, Mobile Money, USSD
                 </Text>
               </View>
-              <View style={styles.paymentSelect}>
-                <Text style={styles.paymentMethodText}>Pay &gt;</Text>
-              </View>
+              <Text style={styles.paymentSelect}>Pay &gt;</Text>
             </View>
             <View style={styles.paymentInfo}>
               <Feather name="shield" size={16} color={Colors.primary} />
@@ -375,6 +374,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 16,
+  },
+  summaryTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: Colors.text.primary,
+    marginLeft: 8,
+  },
+  summaryImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
   },
   summaryItems: {
     padding: 16,
@@ -458,6 +468,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     marginBottom: 12,
+  },
+  section: {
+    paddingTop: 8,
   },
   sectionTitle: {
     fontSize: 16,
@@ -572,5 +585,3 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 })
-
-export default CheckoutScreen

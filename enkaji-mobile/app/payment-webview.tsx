@@ -12,6 +12,7 @@ import { WebView } from 'react-native-webview'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { Feather } from '@expo/vector-icons'
 import { Colors } from '../lib/theme'
+import api from '../lib/api'
 
 export default function PaymentWebViewScreen() {
   const router = useRouter()
