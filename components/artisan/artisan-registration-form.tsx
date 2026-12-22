@@ -45,7 +45,12 @@ export function ArtisanRegistrationForm({ user }: ArtisanRegistrationFormProps) 
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+            ...formData,
+            businessName: `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "Artisan",
+            businessType: "ARTISAN",
+            description: formData.bio,
+        }),
       })
 
       if (!response.ok) {
