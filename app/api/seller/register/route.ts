@@ -130,11 +130,15 @@ export async function POST(req: NextRequest) {
     })
 
     const sellerName = `${user.firstName || ""} ${user.lastName || ""}`.trim() || "Seller"
-    await sendEmail(
-      user.email,
-      `Welcome to ${appConfig.APP_NAME} — ${businessName}`,
-      sellerRegistrationEmail(sellerName, businessName)
-    )
+    try {
+      await sendEmail(
+        user.email,
+        `Welcome to ${appConfig.APP_NAME} — ${businessName}`,
+        sellerRegistrationEmail(sellerName, businessName)
+      )
+    } catch (emailError) {
+      console.error("Welcome email failed (registration still completed):", emailError)
+    }
 
     if (!isFreePlan) {
       const paymentReference = `SUB-${subscription.id}-${Date.now()}`
