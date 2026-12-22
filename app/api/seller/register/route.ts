@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
           success: false,
           message: "Payment pending. Please complete payment to activate your seller account.",
           requiresPayment: true,
-          redirectUrl: `${appConfig.APP_URL}/seller/subscription?payment=pending`,
+          redirectUrl: `${appConfig.APP_URL}/dashboard/subscription?payment=pending`,
           trackingId: null,
         })
       }
@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
 
     if (!isFreePlan) {
       const paymentReference = `SUB-${subscription.id}-${Date.now()}`
-      const callbackUrl = new URL("/seller/subscription?payment=pending", appConfig.APP_URL)
+      const callbackUrl = new URL("/dashboard/subscription?payment=pending", appConfig.APP_URL)
 
       const paystackResponse = await paystackService.initializeTransaction({
         email: user.email,

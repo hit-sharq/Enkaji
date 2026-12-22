@@ -931,7 +931,7 @@ export function SellerDashboard({ user }: SellerDashboardProps) {
                       className="mt-3"
                       onClick={() => {
                         // Re-initiate subscription payment via Paystack
-                        window.location.href = `/seller/subscription?payment=pending`
+                        window.location.href = `/dashboard/subscription?payment=pending`
                       }}
                     >
                       Complete Payment
