@@ -18,7 +18,6 @@ import {
   Menu,
 } from "lucide-react"
 import { db } from "@/lib/db"
-import { isUserAdmin } from "@/lib/auth"
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -39,7 +38,6 @@ export default function AdminLayout({
   const { signOut } = useAuth()
   const pathname = usePathname()
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -47,8 +45,7 @@ export default function AdminLayout({
     ;(async () => {
       if (!isLoaded) return
       try {
-        const admin = await isUserAdmin(user?.id || "")
-        if (mounted) setIsAdmin(admin)
+        if (mounted) setLoading(false)
       } finally {
         if (mounted) setLoading(false)
       }
@@ -60,18 +57,6 @@ export default function AdminLayout({
 
   if (loading || !isSignedIn) {
     return <RedirectToSignIn />
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="flex h-screen flex-col items-center justify-center text-center p-6">
-        <Shield className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-        <h1 className="text-xl font-semibold text-foreground">Admin access required</h1>
-        <p className="text-sm text-muted-foreground mt-2">
-          Your account is not authorized to view the admin panel.
-        </p>
-      </div>
-    )
   }
 
   return (

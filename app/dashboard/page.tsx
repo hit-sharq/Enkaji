@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 import { getCurrentUser } from "@/lib/auth"
-import { AdminDashboard } from "@/components/dashboard/admin-dashboard"
 import { BuyerDashboard } from "@/components/dashboard/buyer-dashboard"
+import { SellerDashboard } from "@/components/dashboard/seller-dashboard"
 import { UserRole } from "@prisma/client"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertTriangle } from "lucide-react"
@@ -70,7 +70,7 @@ export default async function DashboardPage() {
   const renderDashboard = () => {
     switch (user.role) {
       case UserRole.ADMIN:
-        return <AdminDashboard user={transformedUser} />
+        return null
       default:
         return <BuyerDashboard user={transformedUser} />
     }

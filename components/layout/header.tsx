@@ -248,10 +248,10 @@ export function Header() {
                 {isAdmin && (
                   <>
                     <DropdownMenuItem asChild>
-                      <Link href="/admin" className="flex items-center text-enkaji-orange">
+                      <a href="https://enkaji.vercel.app/admin" target="_blank" className="flex items-center text-enkaji-orange">
                         <Shield className="mr-2 h-4 w-4" />
                         Admin Panel
-                      </Link>
+                      </a>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                   </>
@@ -405,13 +405,14 @@ export function Header() {
                         Favorites
                       </Link>
                       {isAdmin && (
-                        <Link
-                          href="/admin"
+                        <a
+                          href="https://enkaji.vercel.app/admin"
+                          target="_blank"
                           className="rounded-xl px-3 py-2.5 text-sm font-medium text-enkaji-orange hover:bg-muted/60"
                           onClick={() => setIsOpen(false)}
                         >
                           Admin Panel
-                        </Link>
+                        </a>
                       )}
                     </>
                   )}

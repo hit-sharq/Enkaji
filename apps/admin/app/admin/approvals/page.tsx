@@ -3,6 +3,8 @@ export const dynamic = 'force-dynamic'
 import { requireMinimumRole } from "@/lib/auth"
 import { ApprovalDashboard } from "@/components/admin/approval-dashboard"
 import { RoleGuard } from "@/components/auth/role-guard"
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
 
 export default async function ApprovalsPage() {
   // Server-side role check
@@ -17,6 +19,13 @@ export default async function ApprovalsPage() {
           <p className="text-muted-foreground">
             Review and approve pending products, artisans, sellers, payouts, and resolve disputes.
           </p>
+          <div className="mt-4">
+            <Link href="/admin/approvals/sellers">
+              <Button variant="outline" size="sm">
+                Review Seller KYC Documents
+              </Button>
+            </Link>
+          </div>
         </div>
         <ApprovalDashboard />
       </div>
