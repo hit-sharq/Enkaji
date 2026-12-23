@@ -1,39 +1,31 @@
-import { Resend } from 'resend'
-import { appConfig } from './app-config'
+import nodemailer from "nodemailer"
+import { appConfig } from "./app-config"
 
-let resend: Resend | null = null
 const FROM = appConfig.EMAIL_FROM
 
-function getResendClient() {
-  if (!resend && process.env.RESEND_API_KEY) {
-    resend = new Resend(process.env.RESEND_API_KEY)
-  }
-  return resend
-}
+const transporter = process.env.SMTP_HOST
+  ? nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: process.env.SMTP_SECURE === "true", // true for 465, false for 587
+      auth: process.env.SMTP_USER
+        ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+        : undefined,
+    })
+  : null
 
 export async function sendEmail(to: string, subject: string, html: string) {
-  if (!process.env.RESEND_API_KEY) {
+  if (!transporter) {
     console.warn(
-      `[Email] RESEND_API_KEY is not set. Email to ${to} with subject "${subject}" was NOT sent. Add RESEND_API_KEY to .env to enable emails.`
+      `[Email] SMTP_HOST is not set. Email to ${to} with subject "${subject}" was NOT sent.`
     )
-    throw new Error("RESEND_API_KEY is not configured. Email not sent.")
+    throw new Error("SMTP is not configured. Email not sent.")
   }
   try {
-    const client = getResendClient()
-    if (!client) {
-      console.warn(
-        `[Email] Resend client unavailable. Email to ${to} with subject "${subject}" was NOT sent.`
-      )
-      throw new Error("Resend client unavailable. Email not sent.")
-    }
-    const { error } = await client.emails.send({ from: FROM, to, subject, html })
-    if (error) {
-      console.error("[Email] Send error:", error)
-      throw new Error(`Resend send error: ${error.message}`)
-    }
-    console.log(`[Email] Sent to ${to}: ${subject}`)
+    const info = await transporter.sendMail({ from: FROM, to, subject, html })
+    console.log(`[Email] Sent to ${to}: ${subject} (messageId: ${info.messageId})`)
   } catch (err) {
-    console.error("[Email] Unexpected error:", err)
+    console.error("[Email] SMTP send error:", err)
     throw err
   }
 }
