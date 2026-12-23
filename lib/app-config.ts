@@ -31,7 +31,7 @@ export const appConfig = {
    * Set EMAIL_FROM once a real sending domain is verified with the email provider.
    */
   get EMAIL_FROM() {
-    return process.env.EMAIL_FROM || `${this.APP_NAME} <onboarding@resend.dev>`
+    return process.env.EMAIL_FROM || `${this.APP_NAME} <no-reply@${this.APP_URL.replace(/^https?:\/\//, "").replace(/\/.*$/, "")}>`
   },
 
   /**
