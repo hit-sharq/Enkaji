@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -61,6 +62,13 @@ const categoryIcons: Record<string, any> = {
   "generators-power": Zap,
   "security-safety": Shield,
   "arts-crafts": Palette,
+}
+
+export const metadata: Metadata = {
+  title: "Product Categories",
+  description:
+    "Explore Enkaji's product categories — agriculture, electronics, home & garden, automotive, construction, fashion, and more. Find verified suppliers across Kenya.",
+  alternates: { canonical: "/categories" },
 }
 
 export default async function CategoriesPage() {

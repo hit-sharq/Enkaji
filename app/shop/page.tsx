@@ -1,9 +1,17 @@
+import type { Metadata } from "next"
 import { ProductGrid } from "@/components/shop/product-grid"
 import { ShopFilters } from "@/components/shop/shop-filters"
 import { WhatsAppButton } from "@/components/ui/whatsapp-button"
 import { db } from "@/lib/db"
 import { Suspense } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
+
+export const metadata: Metadata = {
+  title: "Shop Wholesale & Bulk Goods",
+  description:
+    "Browse wholesale and bulk products across Kenya on Enkaji Trade Kenya. Filter by category, price and brand to find stock at the best value.",
+  alternates: { canonical: "/shop" },
+}
 
 async function getCategories() {
   return await db.category.findMany({

@@ -1,6 +1,14 @@
+import type { Metadata } from "next"
 import { prisma } from "@/lib/db"
 import { BlogGrid } from "@/components/blog/blog-grid"
 import type { BlogPost } from "@/lib/types"
+
+export const metadata: Metadata = {
+  title: "Enkaji Journal — Business & Trade Insights",
+  description:
+    "Insights on Kenyan B2B trade, wholesale pricing, bulk buying, logistics and supplier verification from the Enkaji Trade Kenya team.",
+  alternates: { canonical: "/blog" },
+}
 
 export default async function BlogPage() {
   const posts = await prisma.blogPost.findMany({
