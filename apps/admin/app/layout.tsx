@@ -7,6 +7,8 @@ import "../../../app/globals.css"
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-sans" })
 const sora = Sora({ subsets: ["latin"], display: "swap", variable: "--font-display" })
 
+export const dynamic = "force-dynamic"
+
 export const metadata: Metadata = {
   title: "Enkaji Admin",
   description: "Secure operations portal for the Enkaji marketplace.",
