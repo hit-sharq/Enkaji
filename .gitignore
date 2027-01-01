@@ -33,6 +33,8 @@ docs
 
 # local build reference (contains artifact URLs, not for repo)
 /APK_BUILD_REFERENCE.md
-# monorepo build outputs
+# monorepo build outputs / deps
 apps/admin/.next/
+apps/admin/node_modules/
 .next/
+node_modules/
