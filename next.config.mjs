@@ -3,6 +3,15 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  async redirects() {
+    return [
+      {
+        source: "/seller/subscription",
+        destination: "/dashboard/subscription",
+        permanent: true,
+      },
+    ]
+  },
   allowedDevOrigins: ['*.replit.dev', '*.janeway.replit.dev', '*.repl.co'],
   images: {
     remotePatterns: [
