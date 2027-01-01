@@ -1,6 +1,6 @@
 {
-  "buildCommand": "npx prisma generate --schema ../../prisma/schema.prisma && next build",
-  "installCommand": "npm install",
+  "buildCommand": "export PATH=\"../../node_modules/.bin:$PATH\"; npx prisma generate --schema ../../prisma/schema.prisma && next build",
+  "installCommand": "npm --prefix ../.. install --no-audit --no-fund",
   "outputDirectory": ".next",
   "regions": ["iad1"]
 }
