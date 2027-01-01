@@ -1,0 +1,32 @@
+# Enkaji Trade Kenya
+
+Enkaji Trade Kenya is a B2B marketplace connecting businesses with verified sellers across all 47 counties of Kenya. It supports wholesale and bulk purchasing, collective buying (group deals/Chama), RFQ sourcing, backhaul logistics, and a county price index.
+
+## Key pages
+
+- [Home](https://www.enkaji.co.ke/) — Marketplace overview.
+- [Shop](https://www.enkaji.co.ke/shop) — Browse wholesale and bulk products.
+- [Categories](https://www.enkaji.co.ke/categories) — Product categories across Kenya.
+- [Sellers](https://www.enkaji.co.ke/sellers) — Verified seller directory.
+- [Request for Quotation (RFQ)](https://www.enkaji.co.ke/rfq) — Source custom goods from multiple suppliers.
+- [Bulk Orders](https://www.enkaji.co.ke/bulk-orders) — Large-volume procurement.
+- [Group Deals](https://www.enkaji.co.ke/group-deals) — Collective buying to unlock bulk pricing.
+- [Backhaul Logistics](https://www.enkaji.co.ke/backhaul) — Fill return trips for cheaper transport.
+- [County Price Index](https://www.enkaji.co.ke/county-prices) — Price comparisons by county.
+- [Blog / Journal](https://www.enkaji.co.ke/blog) — Trade and business insights.
+- [Trade Assurance](https://www.enkaji.co.ke/trade-assurance) — How trusted trade works.
+- [About](https://www.enkaji.co.ke/about) — Our mission and principles.
+- [Contact](https://www.enkaji.co.ke/contact) — Reach the team.
+
+## Payments
+
+Buyers pay sellers directly via Paystack split payments (zero-custody). Enkaji earns a platform commission and never holds customer or seller funds.
+
+## Seller onboarding
+
+Sellers register, complete KYC/legal verification (KRA PIN, eTIMS, business registration), and configure Paystack subaccount details to receive split payments.
+
+## Contact
+
+- Email: support@enkaji.co.ke
+- Web: https://www.enkaji.co.ke
