@@ -115,7 +115,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <ClerkProvider>
+    <ClerkProvider allowedRedirectOrigins={["https://enkaji-admin.vercel.app"]}>
       <html lang="en" suppressHydrationWarning className={`${inter.variable} ${sora.variable} bg-background`}>
         <body className="font-sans antialiased">
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>

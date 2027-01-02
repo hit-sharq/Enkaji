@@ -44,7 +44,6 @@ export default function SignUpPage() {
           },
         }}
         signInUrl="/sign-in"
-        afterSignUpUrl="/dashboard"
         fallbackRedirectUrl="/dashboard"
       />
       <div className="text-xs text-muted-foreground">

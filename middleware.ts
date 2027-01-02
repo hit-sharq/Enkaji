@@ -31,6 +31,7 @@ const allowedOrigins = [
   'http://localhost:5000',
   'https://enkaji.vercel.app',
   'https://enkaji-amber.vercel.app',
+  'https://enkaji-admin.vercel.app',
 ]
 
 function isAllowedOrigin(origin: string | null): boolean {
@@ -64,6 +65,10 @@ export default clerkMiddleware(async (auth, req) => {
   }
 
   if (userId && (req.nextUrl.pathname.startsWith("/sign-in") || req.nextUrl.pathname.startsWith("/sign-up"))) {
+    const adminRedirect = req.nextUrl.searchParams.get("redirect_url")
+    if (adminRedirect?.startsWith("https://enkaji-admin.vercel.app/")) {
+      return NextResponse.redirect(new URL(adminRedirect))
+    }
     return NextResponse.redirect(new URL("/dashboard", req.url))
   }
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
+import { useClerk } from "@clerk/nextjs"
 import {
   LayoutDashboard,
   Users,
@@ -37,28 +38,40 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname()
   const router = useRouter()
+  const { signOut } = useClerk()
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [loading, setLoading] = useState(true)
   const [authorized, setAuthorized] = useState(false)
+  const [redirecting, setRedirecting] = useState(false)
+  const [accessDenied, setAccessDenied] = useState(false)
+  const [checkFailed, setCheckFailed] = useState(false)
   const [user, setUser] = useState<{ firstName?: string; lastName?: string; imageUrl?: string } | null>(null)
 
   useEffect(() => {
     let mounted = true
     ;(async () => {
       try {
-        const response = await fetch("/api/auth/check-admin")
-        if (response.status === 401) {
+        const response = await fetch("/api/auth/check-admin", { cache: "no-store" })
+        if (!response.ok) throw new Error(`Admin check failed (${response.status})`)
+        const data = await response.json() as {
+          isAdmin: boolean
+          user: { firstName?: string; lastName?: string; imageUrl?: string } | null
+        }
+        if (!mounted) return
+        if (!data.user) {
+          setRedirecting(true)
           router.replace("/sign-in")
           return
         }
-        const data = await response.json()
-        if (!mounted) return
         if (!data.isAdmin) {
-          router.replace("/")
+          setAccessDenied(true)
           return
         }
         setUser(data.user)
         setAuthorized(true)
+      } catch (error) {
+        console.error("Failed to verify admin access:", error)
+        if (mounted) setCheckFailed(true)
       } finally {
         if (mounted) setLoading(false)
       }
@@ -69,7 +82,30 @@ export default function AdminLayout({
   }, [router])
 
   if (loading) {
-    return null
+    return <main className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Checking admin access…</main>
+  }
+  if (redirecting) {
+    return <main className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Redirecting to sign in…</main>
+  }
+  if (checkFailed) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 text-center">
+        <p>We couldn’t verify your admin access. Please try again.</p>
+        <button className="rounded-md bg-orange-600 px-4 py-2 text-white" onClick={() => window.location.reload()}>
+          Try again
+        </button>
+      </main>
+    )
+  }
+  if (accessDenied) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 text-center">
+        <p>This account does not have admin access.</p>
+        <button className="rounded-md bg-orange-600 px-4 py-2 text-white" onClick={() => signOut({ redirectUrl: "/sign-in" })}>
+          Sign out
+        </button>
+      </main>
+    )
   }
   if (!authorized) {
     return null
@@ -112,10 +148,7 @@ export default function AdminLayout({
         </nav>
         <div className="p-4 border-t border-border">
           <button
-            onClick={() => {
-              const marketplaceUrl = process.env.NEXT_PUBLIC_MARKETPLACE_URL || "https://enkaji.vercel.app"
-              window.location.href = `${marketplaceUrl}/sign-in`
-            }}
+            onClick={() => signOut({ redirectUrl: "/sign-in" })}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors"
           >
             <LogOut className="w-4 h-4" />
