@@ -1,6 +1,9 @@
 import { auth } from "@clerk/nextjs/server"
 import { NextResponse, type NextRequest } from "next/server"
 
+export const dynamic = "force-dynamic"
+export const revalidate = 0
+
 const API_ORIGIN = process.env.ENKAJI_API_ORIGIN || "https://enkaji.vercel.app"
 const ALLOWED_PREFIXES = ["admin/", "lumyn/admin/", "app-version", "coupons", "auth/check-admin"]
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const
