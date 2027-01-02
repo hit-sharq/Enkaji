@@ -19,7 +19,10 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url)
-    const timeRange = searchParams.get("timeRange") || "30d"
+    const requestedTimeRange = searchParams.get("timeRange") || "30d"
+    const timeRange = ["7d", "30d", "90d", "1y", "all"].includes(requestedTimeRange)
+      ? requestedTimeRange
+      : "30d"
     const productId = searchParams.get("productId")
     const sellerId = searchParams.get("sellerId")
 
@@ -94,6 +97,8 @@ export async function GET(request: NextRequest) {
         createdAt: true,
         updatedAt: true,
       },
+      orderBy: { createdAt: "desc" },
+      take: 5000,
     })
 
     // Analyze sentiment (simplified - in production, use proper NLP)
@@ -166,6 +171,7 @@ export async function GET(request: NextRequest) {
         negative,
       },
       commonKeywords,
+      analysisSampleSize: reviews.length,
       reviewLengthDistribution: {
         short,
         medium,

@@ -96,7 +96,20 @@ export function TestimonialsManagement() {
       const data = await response.json()
 
       if (response.ok) {
-        setTestimonials(data.testimonials || [])
+        setTestimonials((data.testimonials || []).map((item: any) => ({
+          id: item.id,
+          name: item.firstName ? `${item.firstName}${item.lastName ? ` ${item.lastName}` : ""}` : "Anonymous",
+          business: null,
+          content: item.message || "",
+          rating: Number((item.subject || "").match(/(\d)\/5/)?.[1] || 5),
+          imageUrl: null,
+          location: null,
+          isVerified: item.isActive !== false,
+          isFeatured: false,
+          createdAt: item.createdAt,
+          source: "MANUAL",
+          reviewId: null,
+        })))
       }
     } catch (error) {
       console.error("Error fetching testimonials:", error)

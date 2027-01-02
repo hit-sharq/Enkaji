@@ -40,7 +40,11 @@ export function BlogManagement() {
       const response = await fetch("/api/admin/blog")
       if (response.ok) {
         const data = await response.json()
-        setPosts(data)
+        setPosts((data.posts || data).map((post: any) => ({
+          ...post,
+          imageUrl: post.featuredImage || post.imageUrl || null,
+          published: post.status === "PUBLISHED" || post.published === true,
+        })))
       }
     } catch (error) {
       console.error("Error fetching posts:", error)

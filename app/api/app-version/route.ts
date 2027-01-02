@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { readFile } from "fs/promises"
 import { join } from "path"
 import { db } from "@/lib/db"
+import { isAdmin } from "@/lib/auth"
 
 async function getPkgVersion(): Promise<string> {
   try {
@@ -61,6 +62,9 @@ export async function GET(request: Request) {
  */
 export async function PATCH(request: Request) {
   try {
+    if (!(await isAdmin())) {
+      return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+    }
     const body = await request.json()
     const config = await db.systemConfig.upsert({
       where: { id: "singleton" },

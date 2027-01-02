@@ -1,19 +1,11 @@
 export const dynamic = 'force-dynamic'
 
-import { redirect } from "next/navigation"
-import { getCurrentUser } from "@/lib/auth"
 import { BlogManagement } from "@/components/admin/blog-management"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 
-export default async function AdminBlogPage() {
-  const user = await getCurrentUser()
-
-  if (!user || user.role !== "ADMIN") {
-    redirect("/")
-  }
-
+export default function AdminBlogPage() {
   return (
     <div className="min-h-screen">
       <main className="container mx-auto px-4 py-8">

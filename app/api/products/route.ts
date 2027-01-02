@@ -11,8 +11,10 @@ import { checkSubscriptionNotifications } from "@/lib/subscription-notifications
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const page = Number.parseInt(searchParams.get("page") || "1")
-    const limit = Math.min(Number.parseInt(searchParams.get("limit") || "12"), 50) // Max 50 items per page
+    const requestedPage = Number.parseInt(searchParams.get("page") || "1", 10)
+    const requestedLimit = Number.parseInt(searchParams.get("limit") || "12", 10)
+    const page = Number.isFinite(requestedPage) ? Math.max(requestedPage, 1) : 1
+    const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 50) : 12
     const category = searchParams.get("category")
     const search = searchParams.get("search")
     const minPrice = searchParams.get("minPrice")
@@ -148,15 +150,18 @@ export async function GET(request: NextRequest) {
        prisma.product.count({ where }),
      ])
 
-     // Pre-load avgRating and flatten seller profile
-     const productsWithRating = await Promise.all(
-       products.map(async (product) => {
-         const avgRating = await prisma.review.aggregate({
-           where: { productId: product.id },
+     const ratings = products.length
+       ? await prisma.review.groupBy({
+           by: ["productId"],
+           where: { productId: { in: products.map((product) => product.id) } },
            _avg: { rating: true },
          })
-         
-         // Flatten seller profile fields
+       : []
+     const averageRatingByProduct = new Map(
+       ratings.map((rating) => [rating.productId, rating._avg.rating || 0]),
+     )
+
+     const productsWithRating = products.map((product) => {
          const seller = {
            id: product.seller.id,
            firstName: product.seller.firstName,
@@ -170,10 +175,9 @@ export async function GET(request: NextRequest) {
          return {
            ...product,
            seller,
-           avgRating: avgRating._avg.rating || 0,
+           avgRating: averageRatingByProduct.get(product.id) || 0,
          }
-       })
-     )
+     })
 
      const serializedProducts = productsWithRating.map((product) => ({
        ...product,

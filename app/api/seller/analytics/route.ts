@@ -21,65 +21,63 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url)
-    const timeframe = searchParams.get("timeframe") || "month" // week, month, year
+      const requestedTimeframe = searchParams.get("timeframe") || "month"
+      const timeframe = ["week", "month", "year"].includes(requestedTimeframe)
+        ? requestedTimeframe
+        : "month"
 
-    // Get date range based on timeframe
     const now = new Date()
-    let startDate: Date
+      let startDate: Date
     switch (timeframe) {
       case "week":
-        startDate = new Date(now.setDate(now.getDate() - 7))
+          startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
         break
       case "year":
         startDate = new Date(now.getFullYear(), 0, 1)
         break
       default:
-        startDate = new Date(now.getMonth(), 1) // Start of current month
+          startDate = new Date(now.getFullYear(), now.getMonth(), 1)
     }
 
-    // Get seller's orders (filter by products they own)
-    const sellerOrders = await prisma.orderItem.findMany({
-      where: {
+      const sellerOrdersWhere = {
+        items: { some: { product: { sellerId: user.id } } },
+        createdAt: { gte: startDate },
+      }
+      const sellerItemsWhere = {
         product: { sellerId: user.id },
-      },
-      select: {
-        orderId: true,
-        order: {
-          select: {
-            id: true,
-            total: true,
-            status: true,
-            paymentStatus: true,
-            createdAt: true,
-          },
+        order: { createdAt: { gte: startDate } },
+      }
+      const [revenue, orderCount, ordersByStatus] = await Promise.all([
+        prisma.orderItem.aggregate({
+          where: sellerItemsWhere,
+          _sum: { total: true },
+        }),
+        prisma.order.count({ where: sellerOrdersWhere }),
+        prisma.order.groupBy({
+          by: ["status"],
+          where: sellerOrdersWhere,
+          _count: { id: true },
+        }),
+      ])
+
+      const totalRevenue = Number(revenue._sum.total || 0)
+      const totalOrders = ordersByStatus.reduce((sum, item) => sum + item._count.id, 0)
+      const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0
+      const statusCounts = ordersByStatus.reduce<Record<string, number>>((acc, item) => {
+        acc[item.status] = item._count.id
+        return acc
+      }, {})
+
+      return NextResponse.json({
+        analytics: {
+          totalRevenue,
+          orderCount,
+          avgOrderValue,
+          ordersByStatus: statusCounts,
+          timeframe,
+          startDate,
         },
-        price: true,
-        quantity: true,
-      },
-    })
-
-    // Aggregate stats
-    const totalRevenue = sellerOrders.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0)
-    const orderCount = new Set(sellerOrders.map((item) => item.orderId)).size
-    const avgOrderValue = orderCount > 0 ? totalRevenue / orderCount : 0
-
-    // Get orders by status
-    const ordersByStatus: Record<string, number> = {}
-    sellerOrders.forEach((item) => {
-      const status = item.order?.status || "UNKNOWN"
-      ordersByStatus[status] = (ordersByStatus[status] || 0) + 1
-    })
-
-    return NextResponse.json({
-      analytics: {
-        totalRevenue,
-        orderCount,
-        avgOrderValue,
-        ordersByStatus,
-        timeframe,
-        startDate,
-      },
-    })
+      })
   } catch (error) {
     console.error("Error fetching seller analytics:", error)
     return NextResponse.json({ error: "Failed to fetch analytics" }, { status: 500 })

@@ -1,9 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useAuth, useUser, SignedIn, SignedOut, RedirectToSignIn } from "@clerk/nextjs"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import {
   LayoutDashboard,
   Users,
@@ -11,13 +10,11 @@ import {
   ShoppingCart,
   CreditCard,
   BarChart3,
-  Wallet,
   Shield,
   Settings,
   LogOut,
   Menu,
 } from "lucide-react"
-import { db } from "@/lib/db"
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -26,6 +23,10 @@ const NAV = [
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/payouts", label: "Payouts", icon: CreditCard },
   { href: "/admin/coupons", label: "Coupons", icon: BarChart3 },
+  { href: "/admin/blog", label: "Blog", icon: Package },
+  { href: "/admin/reviews", label: "Reviews", icon: Shield },
+  { href: "/admin/testimonials", label: "Testimonials", icon: Shield },
+  { href: "/admin/app-version", label: "App Version", icon: Settings },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ]
 
@@ -34,18 +35,30 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode
 }) {
-  const { user, isLoaded, isSignedIn } = useUser()
-  const { signOut } = useAuth()
   const pathname = usePathname()
+  const router = useRouter()
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [loading, setLoading] = useState(true)
+  const [authorized, setAuthorized] = useState(false)
+  const [user, setUser] = useState<{ firstName?: string; lastName?: string; imageUrl?: string } | null>(null)
 
   useEffect(() => {
     let mounted = true
     ;(async () => {
-      if (!isLoaded) return
       try {
-        if (mounted) setLoading(false)
+        const response = await fetch("/api/auth/check-admin")
+        if (response.status === 401) {
+          router.replace("/sign-in")
+          return
+        }
+        const data = await response.json()
+        if (!mounted) return
+        if (!data.isAdmin) {
+          router.replace("/")
+          return
+        }
+        setUser(data.user)
+        setAuthorized(true)
       } finally {
         if (mounted) setLoading(false)
       }
@@ -53,15 +66,18 @@ export default function AdminLayout({
     return () => {
       mounted = false
     }
-  }, [isLoaded, user?.id])
+  }, [router])
 
-  if (loading || !isSignedIn) {
-    return <RedirectToSignIn />
+  if (loading) {
+    return null
+  }
+  if (!authorized) {
+    return null
   }
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <aside className="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-border transition-transform duration-300 shadow-sm sm:translate-x-0 translate-x-full sm:sidebar-open:translate-x-0">
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-border transition-transform duration-300 shadow-sm sm:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex h-16 items-center justify-between px-4 border-b border-border">
           <Link href="/admin" className="font-display font-bold text-foreground">
             Enkaji<span className="text-orange-500">Admin</span>
@@ -96,7 +112,10 @@ export default function AdminLayout({
         </nav>
         <div className="p-4 border-t border-border">
           <button
-            onClick={() => signOut()}
+            onClick={() => {
+              const marketplaceUrl = process.env.NEXT_PUBLIC_MARKETPLACE_URL || "https://enkaji.vercel.app"
+              window.location.href = `${marketplaceUrl}/sign-in`
+            }}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors"
           >
             <LogOut className="w-4 h-4" />

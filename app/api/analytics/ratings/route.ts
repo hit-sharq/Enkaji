@@ -19,7 +19,10 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url)
-    const timeRange = searchParams.get("timeRange") || "30d"
+    const requestedTimeRange = searchParams.get("timeRange") || "30d"
+    const timeRange = ["7d", "30d", "90d", "1y", "all"].includes(requestedTimeRange)
+      ? requestedTimeRange
+      : "30d"
     const categoryId = searchParams.get("categoryId")
 
     // Calculate date range
@@ -109,113 +112,94 @@ export async function GET(request: NextRequest) {
       LIMIT 12
     `
 
-    // Get category performance
-    const categories = await db.category.findMany({
-      include: {
-        products: {
-          include: {
-            reviews: {
-              where: {
-                isVerified: true,
-                isFlagged: false,
-                createdAt: timeRange !== "all" ? { gte: startDate } : undefined,
-              },
-            },
-          },
-        },
-      },
+    const productRatingGroups = await db.review.groupBy({
+      by: ["productId", "rating"],
+      where,
+      _count: { rating: true },
     })
+    const reviewedProductIds = [...new Set(productRatingGroups.map((group) => group.productId))]
+    const [reviewedProducts, categories] = await Promise.all([
+      reviewedProductIds.length
+        ? db.product.findMany({
+            where: { id: { in: reviewedProductIds } },
+            select: { id: true, name: true, images: true, categoryId: true, sellerId: true },
+          })
+        : Promise.resolve([]),
+      db.category.findMany({ select: { id: true, name: true } }),
+    ])
+    const productById = new Map(reviewedProducts.map((product) => [product.id, product]))
+    const productAggregates = new Map<string, { count: number; ratingSum: number; distribution: Record<number, number> }>()
+    const categoryAggregates = new Map<string, { count: number; ratingSum: number; distribution: Record<number, number> }>()
+    const sellerAggregates = new Map<string, { count: number; ratingSum: number }>()
 
-    const categoryStats = categories
-      .map((category) => {
-        const allReviews = category.products.flatMap((product) => product.reviews)
-        if (allReviews.length === 0) return null
+    for (const group of productRatingGroups) {
+      const count = group._count.rating
+      const product = productById.get(group.productId)
+      if (!product) continue
 
-        const avgRating = allReviews.reduce((sum, review) => sum + review.rating, 0) / allReviews.length
-        const ratingDist = allReviews.reduce(
-          (acc, review) => {
-            acc[review.rating] = (acc[review.rating] || 0) + 1
-            return acc
-          },
-          {} as Record<number, number>,
-        )
+      const productAggregate = productAggregates.get(product.id) || { count: 0, ratingSum: 0, distribution: {} }
+      productAggregate.count += count
+      productAggregate.ratingSum += group.rating * count
+      productAggregate.distribution[group.rating] = (productAggregate.distribution[group.rating] || 0) + count
+      productAggregates.set(product.id, productAggregate)
 
+      const categoryAggregate = categoryAggregates.get(product.categoryId) || { count: 0, ratingSum: 0, distribution: {} }
+      categoryAggregate.count += count
+      categoryAggregate.ratingSum += group.rating * count
+      categoryAggregate.distribution[group.rating] = (categoryAggregate.distribution[group.rating] || 0) + count
+      categoryAggregates.set(product.categoryId, categoryAggregate)
+
+      const sellerAggregate = sellerAggregates.get(product.sellerId) || { count: 0, ratingSum: 0 }
+      sellerAggregate.count += count
+      sellerAggregate.ratingSum += group.rating * count
+      sellerAggregates.set(product.sellerId, sellerAggregate)
+    }
+
+    const categoryById = new Map(categories.map((category) => [category.id, category.name]))
+    const categoryStats = [...categoryAggregates.entries()].map(([categoryId, aggregate]) => ({
+      categoryId,
+      categoryName: categoryById.get(categoryId) || "Uncategorized",
+      averageRating: aggregate.ratingSum / aggregate.count,
+      reviewCount: aggregate.count,
+      ratingDistribution: aggregate.distribution,
+    }))
+
+    const productStats = [...productAggregates.entries()]
+      .map(([productId, aggregate]) => {
+        const product = productById.get(productId)!
         return {
-          categoryId: category.id,
-          categoryName: category.name,
-          averageRating: avgRating,
-          reviewCount: allReviews.length,
-          ratingDistribution: ratingDist,
-        }
-      })
-      .filter(Boolean)
-
-    // Get top products
-    const topProducts = await db.product.findMany({
-      include: {
-        reviews: {
-          where: {
-            isVerified: true,
-            isFlagged: false,
-            createdAt: timeRange !== "all" ? { gte: startDate } : undefined,
-          },
-        },
-      },
-      take: 20,
-    })
-
-    const productStats = topProducts
-      .map((product) => {
-        if (product.reviews.length === 0) return null
-        const avgRating = product.reviews.reduce((sum, review) => sum + review.rating, 0) / product.reviews.length
-        return {
-          productId: product.id,
+          productId,
           productName: product.name,
-          averageRating: avgRating,
-          reviewCount: product.reviews.length,
+          averageRating: aggregate.ratingSum / aggregate.count,
+          reviewCount: aggregate.count,
           images: product.images,
         }
       })
-      .filter(Boolean)
-      .sort((a, b) => b!.averageRating - a!.averageRating)
+      .sort((a, b) => b.averageRating - a.averageRating)
       .slice(0, 10)
 
-    // Get top sellers
-    const topSellers = await db.user.findMany({
-      where: { role: "SELLER" },
-      include: {
-        products: {
-          include: {
-            reviews: {
-              where: {
-                isVerified: true,
-                isFlagged: false,
-                createdAt: timeRange !== "all" ? { gte: startDate } : undefined,
-              },
-            },
-          },
-        },
-      },
-      take: 20,
+    const topSellerAggregates = [...sellerAggregates.entries()]
+      .sort(([, a], [, b]) => b.ratingSum / b.count - a.ratingSum / a.count)
+      .slice(0, 10)
+    const topSellerIds = topSellerAggregates.map(([sellerId]) => sellerId)
+    const topSellers = topSellerIds.length
+      ? await db.user.findMany({
+          where: { id: { in: topSellerIds }, role: "SELLER" },
+          select: { id: true, firstName: true, lastName: true, _count: { select: { products: true } } },
+        })
+      : []
+    const sellerById = new Map(topSellers.map((seller) => [seller.id, seller]))
+    const sellerStats = topSellerAggregates.flatMap(([sellerId, aggregate]) => {
+      const seller = sellerById.get(sellerId)
+      if (!seller) return []
+      return [{
+        sellerId,
+        sellerName: `${seller.firstName || ""} ${seller.lastName || ""}`.trim(),
+        averageRating: aggregate.ratingSum / aggregate.count,
+        reviewCount: aggregate.count,
+        totalProducts: seller._count.products,
+      }]
     })
-
-    const sellerStats = topSellers
-      .map((seller) => {
-        const allReviews = seller.products.flatMap((product) => product.reviews)
-        if (allReviews.length === 0) return null
-
-        const avgRating = allReviews.reduce((sum, review) => sum + review.rating, 0) / allReviews.length
-        return {
-          sellerId: seller.id,
-          sellerName: `${seller.firstName} ${seller.lastName}`,
-          averageRating: avgRating,
-          reviewCount: allReviews.length,
-          totalProducts: seller.products.length,
-        }
-      })
-      .filter(Boolean)
-      .sort((a, b) => b!.averageRating - a!.averageRating)
-      .slice(0, 10)
 
     const analytics = {
       overview: {

@@ -38,21 +38,25 @@ export async function GET(request: NextRequest) {
       take: 50,
     })
 
-    const servicesWithStats = await Promise.all(
-      services.map(async (service) => {
-        const reviewStats = await db.serviceReview.aggregate({
-          where: { serviceId: service.id },
+    const reviewStats = services.length
+      ? await db.serviceReview.groupBy({
+          by: ["serviceId"],
+          where: { serviceId: { in: services.map((service) => service.id) } },
           _avg: { rating: true },
           _count: { id: true },
         })
-
-        return {
-          ...service,
-          averageRating: reviewStats._avg.rating || 0,
-          totalReviews: reviewStats._count.id,
-        }
-      })
+      : []
+    const reviewStatsByService = new Map(
+      reviewStats.map((stats) => [stats.serviceId, stats]),
     )
+    const servicesWithStats = services.map((service) => {
+      const stats = reviewStatsByService.get(service.id)
+      return {
+        ...service,
+        averageRating: stats?._avg.rating || 0,
+        totalReviews: stats?._count.id || 0,
+      }
+    })
 
     return NextResponse.json({ services: servicesWithStats })
   } catch (error) {
